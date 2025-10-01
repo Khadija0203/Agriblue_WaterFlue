@@ -133,17 +133,13 @@ async def get_poitiers_config():
 
 
 # Import des routes
-from app.api import weather_routes, soil_routes, soil_moisture_routes
+from app.api import weather_routes, soil_routes, soil_moisture_routes, regulation_routes
 
 # Enregistrement des routes
 app.include_router(weather_routes.router, prefix=settings.api_prefix)
 app.include_router(soil_routes.router, prefix=settings.api_prefix)
 app.include_router(soil_moisture_routes.router, prefix=settings.api_prefix)
-
-# TODO: Ajouter les autres routes
-# from app.api import regulation_routes, dashboard_routes
-# app.include_router(regulation_routes.router, prefix=settings.api_prefix)
-# app.include_router(dashboard_routes.router, prefix=settings.api_prefix)
+app.include_router(regulation_routes.router, prefix=settings.api_prefix)
 
 
 if __name__ == "__main__":
