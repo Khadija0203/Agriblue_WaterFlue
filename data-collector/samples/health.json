@@ -1,0 +1,9 @@
+{
+  "status": "healthy",
+  "service": "data-collector",
+  "version": "0.1.0",
+  "apis_configured": {
+    "openweather": true,
+    "sentinel_hub": true
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "source": "openweather",
+  "timestamp": "2025-10-01T20:27:12.244361",
+  "location": {
+    "city": "Poitiers",
+    "latitude": 46.5802,
+    "longitude": 0.3404,
+    "department": "86",
+    "department_name": null,
+    "region": "Nouvelle-Aquitaine"
+  },
+  "forecast": [
+    {
+      "date": "2025-10-01",
+      "temp_min": 14.03,
+      "temp_max": 14.03,
+      "temp_avg": 14.03,
+      "precipitation_mm": 0.0,
+      "precipitation_probability": 0,
+      "humidity_avg": 72,
+      "wind_speed_kmh": 11.988000000000001,
+      "description": "ciel dégagé"
+    },
+    {
+      "date": "2025-10-02",
+      "temp_min": 7.22,
+      "temp_max": 20.4,
+      "temp_avg": 14.2025,
+      "precipitation_mm": 0.0,
+      "precipitation_probability": 0,
+      "humidity_avg": 53,
+      "wind_speed_kmh": 12.096,
+      "description": "peu nuageux"
+    },
+    {
+      "date": "2025-10-03",
+      "temp_min": 12.78,
+      "temp_max": 19.24,
+      "temp_avg": 16.2625,
+      "precipitation_mm": 0.19,
+      "precipitation_probability": 1,
+      "humidity_avg": 61,
+      "wind_speed_kmh": 12.321,
+      "description": "couvert"
+    },
+    {
+      "date": "2025-10-04",
+      "temp_min": 9.92,
+      "temp_max": 20.04,
+      "temp_avg": 16.80625,
+      "precipitation_mm": 1.77,
+      "precipitation_probability": 17,
+      "humidity_avg": 89,
+      "wind_speed_kmh": 18.252000000000002,
+      "description": "couvert"
+    },
+    {
+      "date": "2025-10-05",
+      "temp_min": 7.15,
+      "temp_max": 15.34,
+      "temp_avg": 10.6775,
+      "precipitation_mm": 0.0,
+      "precipitation_probability": 0,
+      "humidity_avg": 73,
+      "wind_speed_kmh": 8.496,
+      "description": "couvert"
+    }
+  ],
+  "summary": {
+    "total_precipitation_mm": 2.0,
+    "average_temperature": 14.4,
+    "rainy_days": 1,
+    "irrigation_recommendation": "moderate"
+  }
+}

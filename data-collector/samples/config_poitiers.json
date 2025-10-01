@@ -1,0 +1,26 @@
+{
+  "zone": "pilot",
+  "config": {
+    "city": "Poitiers",
+    "latitude": 46.5802,
+    "longitude": 0.3404,
+    "department": "86",
+    "department_name": "Vienne",
+    "region": "Nouvelle-Aquitaine",
+    "bbox": {
+      "min_lat": 46.5,
+      "min_lon": 0.28,
+      "max_lat": 46.66,
+      "max_lon": 0.4
+    },
+    "agriculture": {
+      "main_crops": [
+        "céréales",
+        "tournesol",
+        "maïs"
+      ],
+      "irrigation_needs": "moderate_to_high",
+      "soil_type": "argilo-calcaire"
+    }
+  }
+}

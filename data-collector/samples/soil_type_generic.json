@@ -1,0 +1,50 @@
+{
+  "source": "soilgrids_isric",
+  "timestamp": "2025-10-01T20:22:10.662013",
+  "location": {
+    "city": "Poitiers",
+    "latitude": 46.5802,
+    "longitude": 0.3404,
+    "department": "86",
+    "department_name": null,
+    "region": "Nouvelle-Aquitaine"
+  },
+  "soil_data": {
+    "surface_layer": {
+      "depth_range": "0-5cm",
+      "texture": {
+        "name": "Loam",
+        "clay_percent": 0.0,
+        "sand_percent": 0.0,
+        "silt_percent": 0.0
+      },
+      "chemistry": {
+        "ph": 7.0,
+        "organic_carbon_percent": 0.0,
+        "cec_cmol_kg": null
+      },
+      "physical": null
+    },
+    "root_zone_layer": {
+      "depth_range": "0-30cm",
+      "texture": {
+        "name": "Loam",
+        "clay_percent": 0.0,
+        "sand_percent": 0.0,
+        "silt_percent": 0.0
+      },
+      "chemistry": {
+        "ph": 7.0,
+        "organic_carbon_percent": 0.0,
+        "cec_cmol_kg": null
+      },
+      "physical": null
+    },
+    "interpretation": "Sol équilibré, bonnes propriétés physiques. pH optimal pour la plupart des cultures. Faible en matière organique."
+  },
+  "metadata": {
+    "resolution_m": 250,
+    "source_dataset": "SoilGrids 2.0",
+    "reference": "https://soilgrids.org"
+  }
+}

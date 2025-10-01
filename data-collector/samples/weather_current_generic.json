@@ -1,0 +1,29 @@
+{
+  "source": "openweather",
+  "timestamp": "2025-10-01T20:27:10.256660",
+  "location": {
+    "city": "Poitiers",
+    "latitude": 46.5802,
+    "longitude": 0.3404,
+    "department": "86",
+    "department_name": null,
+    "region": "Nouvelle-Aquitaine"
+  },
+  "current": {
+    "temperature": 14.03,
+    "feels_like": 13.37,
+    "humidity": 72,
+    "pressure": 1026,
+    "precipitation_mm": 0.0,
+    "wind_speed_kmh": 5.5440000000000005,
+    "wind_direction": 360,
+    "cloud_cover": 0,
+    "description": "ciel dégagé",
+    "icon": "01n"
+  },
+  "evapotranspiration": {
+    "et0_mm": 2.68,
+    "method": "simplified_penman",
+    "note": "Calcul simplifié basé sur température et humidité"
+  }
+}
