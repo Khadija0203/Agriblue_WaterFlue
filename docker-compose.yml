@@ -1,0 +1,131 @@
+version: '3.8'
+
+services:
+  # Base de données PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: agriblue-postgres
+    environment:
+      POSTGRES_DB: agriblue_db
+      POSTGRES_USER: agriblue_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    networks:
+      - agriblue-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agriblue_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Microservice de collecte de données
+  data-collector:
+    build:
+      context: ./data-collector
+      dockerfile: Dockerfile
+    container_name: agriblue-data-collector
+    environment:
+      DATABASE_URL: postgresql://agriblue_user:${DB_PASSWORD:-changeme123}@postgres:5432/agriblue_db
+      APPLISAT_API_KEY: ${APPLISAT_API_KEY}
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY}
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - agriblue-network
+    volumes:
+      - ./data-collector/app:/app
+    restart: unless-stopped
+
+  # Microservice IA Prédictive (LSTM)
+  predictive-ai:
+    build:
+      context: ./predictive-ai
+      dockerfile: Dockerfile
+    container_name: agriblue-predictive-ai
+    environment:
+      DATABASE_URL: postgresql://agriblue_user:${DB_PASSWORD:-changeme123}@postgres:5432/agriblue_db
+      MODEL_PATH: /app/models/lstm_model.pth
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - agriblue-network
+    volumes:
+      - ./predictive-ai/app:/app
+      - ./predictive-ai/data:/data
+    restart: unless-stopped
+
+  # Microservice IA Générative (Mistral Chatbot)
+  gen-ai-assistant:
+    build:
+      context: ./gen-ai-assistant
+      dockerfile: Dockerfile
+    container_name: agriblue-gen-ai
+    environment:
+      DATABASE_URL: postgresql://agriblue_user:${DB_PASSWORD:-changeme123}@postgres:5432/agriblue_db
+      PREDICTIVE_AI_URL: http://predictive-ai:8000
+      MISTRAL_MODEL: mistral:7b
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+    ports:
+      - "8003:8000"
+    depends_on:
+      - predictive-ai
+    networks:
+      - agriblue-network
+    volumes:
+      - ./gen-ai-assistant/app:/app
+    restart: unless-stopped
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: agriblue-api-gateway
+    environment:
+      DATA_COLLECTOR_URL: http://data-collector:8000
+      PREDICTIVE_AI_URL: http://predictive-ai:8000
+      GEN_AI_URL: http://gen-ai-assistant:8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - data-collector
+      - predictive-ai
+      - gen-ai-assistant
+    networks:
+      - agriblue-network
+    restart: unless-stopped
+
+  # Frontend (Optionnel)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: agriblue-frontend
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-gateway
+    networks:
+      - agriblue-network
+    volumes:
+      - ./frontend/src:/app/src
+    restart: unless-stopped
+
+networks:
+  agriblue-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
