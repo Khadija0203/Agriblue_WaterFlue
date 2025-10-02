@@ -1,0 +1,15 @@
+{
+  "service": "AgriBlue WaterFlue - Data Collector",
+  "version": "0.1.0",
+  "status": "running",
+  "mvp_zone": {
+    "city": "Poitiers",
+    "department": "Vienne",
+    "region": "Nouvelle-Aquitaine"
+  },
+  "endpoints": {
+    "docs": "/docs",
+    "health": "/health",
+    "poitiers_dashboard": "/api/v1/poitiers/dashboard"
+  }
+}

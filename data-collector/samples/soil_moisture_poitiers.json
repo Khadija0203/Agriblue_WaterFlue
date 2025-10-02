@@ -1,0 +1,33 @@
+{
+  "source": "copernicus_sentinel1",
+  "timestamp": "2025-10-01T20:27:09.421877",
+  "location": {
+    "city": "Poitiers",
+    "latitude": 46.5802,
+    "longitude": 0.3404,
+    "department": null,
+    "department_name": null,
+    "region": null
+  },
+  "bbox": {
+    "min_lat": 46.5702,
+    "min_lon": 0.33039999999999997,
+    "max_lat": 46.590199999999996,
+    "max_lon": 0.3504
+  },
+  "moisture_data": {
+    "surface_0_5cm": {
+      "depth_description": "Surface (0-5cm)",
+      "moisture_m3_m3": 0.319,
+      "saturation_percent": 63.7
+    },
+    "root_zone_0_100cm": {
+      "depth_description": "Zone racinaire (0-100cm)",
+      "moisture_m3_m3": 0.287,
+      "saturation_percent": 57.4
+    },
+    "measurement_date": "2025-10-01",
+    "quality": "good"
+  },
+  "interpretation": "Humidité adéquate - Surveillance recommandée"
+}
