@@ -16,8 +16,10 @@ import base64
 import sys
 import os
 
-# Ajouter le dossier utils au path
+# Ajouter les dossiers au path
 sys.path.append(os.path.join(os.path.dirname(__file__), 'utils'))
+sys.path.append(os.path.join(os.path.dirname(__file__), 'src', 'pages'))
+sys.path.append(os.path.join(os.path.dirname(__file__), 'src', 'services'))
 
 try:
     from image_generator import get_realistic_image_url, DEMO_IMAGES_URLS
@@ -25,6 +27,21 @@ except ImportError:
     # Fallback si le module n'est pas disponible
     def get_realistic_image_url(image_type):
         return f"https://via.placeholder.com/400x300/4CAF50/FFFFFF?text={image_type}"
+
+# Import des nouvelles pages AI
+try:
+    from ml_prediction import render_ml_prediction_page
+    from ai_chatbot import render_chatbot_page
+    from api_services import check_services_status
+except ImportError as e:
+    st.error(f"❌ Erreur d'import des modules AI : {e}")
+    # Fallback functions
+    def render_ml_prediction_page():
+        st.error("❌ Module de prédiction ML non disponible")
+    def render_chatbot_page():  
+        st.error("❌ Module chatbot IA non disponible")
+    def check_services_status():
+        return {"API Gateway": False, "Predictive AI": False, "Gen AI": False}
 
 # Configuration de la page
 st.set_page_config(
@@ -184,7 +201,8 @@ def main():
                 "🛰️ Données Satellite",
                 "🌦️ Météo & Prédictions", 
                 "💧 Recommandations d'Irrigation",
-                "🤖 Assistant IA",
+                "🤖 Prédiction ML",
+                "💬 Assistant IA Chatbot",
                 "📊 Tableau de Bord",
                 "📈 Historique & Suivi"
             ]
@@ -212,8 +230,10 @@ def main():
         show_weather_page()
     elif page == "💧 Recommandations d'Irrigation":
         show_irrigation_page()
-    elif page == "🤖 Assistant IA":
-        show_chatbot_page()
+    elif page == "🤖 Prédiction ML":
+        render_ml_prediction_page()
+    elif page == "💬 Assistant IA Chatbot":
+        render_chatbot_page()
     elif page == "📊 Tableau de Bord":
         show_dashboard_page()
     elif page == "📈 Historique & Suivi":
