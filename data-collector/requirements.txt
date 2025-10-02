@@ -3,7 +3,7 @@ fastapi==0.104.1
 uvicorn[standard]==0.24.0
 
 # Client HTTP asynchrone
-httpx==0.25.1
+httpx==0.27.0
 
 # Certificats SSL
 certifi==2024.8.30
@@ -31,6 +31,11 @@ loguru==0.7.3
 
 # Terminal UI
 rich==13.7.0
+
+# Database - PostgreSQL avec support asynchrone
+sqlalchemy[asyncio]==2.0.23
+asyncpg==0.29.0
+alembic==1.13.0
 
 # Tests
 pytest==7.4.3

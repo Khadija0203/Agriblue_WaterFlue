@@ -64,6 +64,20 @@ async def startup_event():
     logger.info(f"🌍 Coordonnées : {POITIERS_CONFIG['latitude']}, {POITIERS_CONFIG['longitude']}")
     logger.info(f"🏛️ Département : {POITIERS_CONFIG['department_name']} ({POITIERS_CONFIG['department']})")
     
+    # Initialize database
+    try:
+        from app.db.database import init_db, check_db_connection
+        
+        logger.info("🗄️ Initializing database connection...")
+        if await check_db_connection():
+            logger.info("✅ Database connection successful")
+            await init_db()
+        else:
+            logger.warning("⚠️ Database connection failed - Running without persistence")
+    except Exception as e:
+        logger.warning(f"⚠️ Database initialization failed: {e}")
+        logger.warning("   Service will run without database persistence")
+    
     # Vérification des API keys
     if not settings.openweather_api_key:
         logger.warning("⚠️ OPENWEATHER_API_KEY non configurée - Obtenez-en une sur https://openweathermap.org/api")
@@ -83,6 +97,13 @@ async def startup_event():
 async def shutdown_event():
     """Actions à l'arrêt de l'application"""
     logger.info("🛑 Arrêt du Data Collector Microservice")
+    
+    # Close database connections
+    try:
+        from app.db.database import close_db
+        await close_db()
+    except Exception as e:
+        logger.error(f"❌ Error closing database: {e}")
 
 
 @app.get("/")
@@ -100,7 +121,8 @@ async def root():
         "endpoints": {
             "docs": "/docs",
             "health": "/health",
-            "poitiers_dashboard": f"{settings.api_prefix}/poitiers/dashboard"
+            "save_data": f"{settings.api_prefix}/data/save",
+            "save_poitiers": f"{settings.api_prefix}/data/poitiers/save"
         }
     }
 
@@ -133,13 +155,15 @@ async def get_poitiers_config():
 
 
 # Import des routes
-from app.api import weather_routes, soil_routes, soil_moisture_routes, regulation_routes
+from app.api import weather_routes, soil_routes, soil_moisture_routes, regulation_routes, data_routes
 
 # Enregistrement des routes
-app.include_router(weather_routes.router, prefix=settings.api_prefix)
-app.include_router(soil_routes.router, prefix=settings.api_prefix)
-app.include_router(soil_moisture_routes.router, prefix=settings.api_prefix)
-app.include_router(regulation_routes.router, prefix=settings.api_prefix)
+# Note: Chaque router a déjà son propre préfixe (/weather, /soil, /regulations)
+app.include_router(weather_routes.router)
+app.include_router(soil_routes.router)
+app.include_router(soil_moisture_routes.router)
+app.include_router(regulation_routes.router)
+app.include_router(data_routes.router, prefix=f"{settings.api_prefix}/data", tags=["Data Collection"])
 
 
 if __name__ == "__main__":

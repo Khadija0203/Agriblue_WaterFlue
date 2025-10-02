@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     debug: bool = True
     log_level: str = "INFO"
     
+    # Database
+    database_url: str = "postgresql+asyncpg://agriblue_user:changeme123@localhost:5432/agriblue_db"
+    
     # Configuration Poitiers (hard-codée pour MVP)
     default_city: str = "Poitiers"
     default_latitude: float = 46.5802
