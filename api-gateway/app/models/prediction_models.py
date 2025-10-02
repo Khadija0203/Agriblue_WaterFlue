@@ -217,3 +217,34 @@ class ErrorResponse(BaseModel):
     success: bool = False
     error: ErrorDetail
     timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+
+# ============================================================================
+# IA PREDICTION INPUT MODELS
+# ============================================================================
+
+class AIPredictionInput(BaseModel):
+    """
+    Format exact des données à envoyer à l'IA
+    Basé sur les spécifications définies
+    """
+    # Informations culture
+    culture: str = Field(..., description="Type de culture (maïs, tomate)")
+    stade: str = Field(..., description="Stade de croissance (floraison, fructification, etc.)")
+    jours_plantation: int = Field(..., description="Nombre de jours depuis plantation")
+    
+    # Données météorologiques
+    temperature: float = Field(..., description="Température actuelle en °C")
+    humidite_air: float = Field(..., description="Humidité de l'air en %")
+    pluie_7j: float = Field(..., description="Cumul de pluie sur 7 jours en mm")
+    
+    # Données sol
+    humidite_sol: float = Field(..., description="Humidité du sol en %")
+    type_sol: str = Field(..., description="Type de sol (limoneux, argileux, sableux)")
+
+
+class AITestRequest(BaseModel):
+    """Requête de test pour l'IA avec des données prédéfinies"""
+    use_sample_data: bool = Field(default=True, description="Utiliser les données d'exemple")
+    culture: Optional[str] = Field("maïs", description="Culture à tester")
+    custom_data: Optional[AIPredictionInput] = Field(None, description="Données personnalisées")

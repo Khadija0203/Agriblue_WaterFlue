@@ -213,83 +213,120 @@ class DataService:
         3. Return complete aggregated data
         """
         try:
-            # Determine endpoint based on city
+            # Use the correct data collection endpoint
+            endpoint = f"{self.data_collector_url}/api/v1/data/save"
+            
+            # Prepare payload - use Poitiers defaults if city is "poitiers", otherwise use provided coordinates
             if city and city.lower() == "poitiers":
-                endpoint = f"{self.data_collector_url}/api/v1/data/poitiers/save"
-                response = await self.http_client.post(endpoint)
+                # Use Poitiers defaults (data-collector will use POITIERS_CONFIG)
+                payload = {}
             else:
-                # Generic location endpoint
-                endpoint = f"{self.data_collector_url}/api/v1/data/collect"
+                # Custom location
                 payload = {
                     "latitude": latitude,
                     "longitude": longitude,
-                    "city": city
+                    "city": city or "custom_location"
                 }
-                response = await self.http_client.post(endpoint, json=payload)
+            
+            response = await self.http_client.post(endpoint, json=payload)
             
             response.raise_for_status()
             data = response.json()
             
             logger.info(f"✅ Fresh data collected: {data.get('collection_status')}")
             
-            # Extract data from response
+            # Extract IDs from response
             location_id = UUID(data["location_id"])
+            weather_data_id = data.get("weather_data_id")
+            soil_data_id = data.get("soil_data_id") 
+            soil_moisture_data_id = data.get("soil_moisture_data_id")
+            regulation_data_id = data.get("regulation_data_id")
             
-            # Parse weather data
-            weather_data = data.get("weather", {})
-            current_weather = weather_data.get("current", {})
+            # Query database to get actual data using the IDs
+            async with AsyncSessionLocal() as session:
+                # Get weather data
+                weather_query = text("SELECT * FROM weather_data WHERE id = :id")
+                weather_result = await session.execute(weather_query, {"id": weather_data_id})
+                weather_row = weather_result.fetchone()
+                
+                # Get soil data  
+                soil_query = text("SELECT * FROM soil_data WHERE id = :id")
+                soil_result = await session.execute(soil_query, {"id": soil_data_id})
+                soil_row = soil_result.fetchone()
+                
+                # Get soil moisture data
+                moisture_query = text("SELECT * FROM soil_moisture_data WHERE id = :id") 
+                moisture_result = await session.execute(moisture_query, {"id": soil_moisture_data_id})
+                moisture_row = moisture_result.fetchone()
+                
+                # Get regulation data
+                regulation_query = text("SELECT * FROM regulation_data WHERE id = :id")
+                regulation_result = await session.execute(regulation_query, {"id": regulation_data_id})
+                regulation_row = regulation_result.fetchone()
+                
+                # Parse data from database rows
+                current_weather = {
+                    "temperature": float(weather_row.temperature) if weather_row.temperature else None,
+                    "humidity": int(weather_row.humidity) if weather_row.humidity else None,
+                    "pressure": int(weather_row.pressure) if weather_row.pressure else None,
+                    "wind_speed_kmh": float(weather_row.wind_speed) if weather_row.wind_speed else None,
+                    "cloud_cover": int(weather_row.cloudiness) if weather_row.cloudiness else None
+                }
+                
+                surface_moisture_data = {
+                    "moisture_m3_m3": float(moisture_row.surface_moisture) if moisture_row.surface_moisture else None
+                }
+                
+                soil_data = {
+                    "texture_class": soil_row.texture_class if soil_row else None,
+                    "ph_water": float(soil_row.ph_water) if soil_row and soil_row.ph_water else None,
+                    "clay_percentage": float(soil_row.clay_percentage) if soil_row and soil_row.clay_percentage else None
+                }
+                
+                regulation_data = {
+                    "department": regulation_row.department if regulation_row else None,
+                    "restriction_level": regulation_row.restriction_level if regulation_row else None,
+                    "irrigation_allowed": regulation_row.irrigation_allowed if regulation_row else True,
+                    "summary": regulation_row.summary if regulation_row else None
+                }
             
-            # Parse soil data
-            soil_data = data.get("soil", {})
-            surface_layer = soil_data.get("surface_layer", {})
-            texture = surface_layer.get("texture", {})
-            chemistry = surface_layer.get("chemistry", {})
-            
-            # Parse soil moisture data
-            moisture_data = data.get("moisture", {})
-            surface_moisture_data = moisture_data.get("surface_0_5cm", {})
-            root_zone_data = moisture_data.get("root_zone_0_100cm", {})
-            
-            # Parse regulation data
-            regulation_data = data.get("regulations", {})
-            
-            # Build AggregatedData
-            aggregated = AggregatedData(
-                location_id=location_id,
-                weather=WeatherFeatures(
-                    temperature=current_weather.get("temperature"),
-                    humidity=current_weather.get("humidity"),
-                    pressure=current_weather.get("pressure"),
-                    wind_speed=current_weather.get("wind_speed_kmh"),
-                    cloudiness=current_weather.get("cloud_cover"),
-                    et0_daily=weather_data.get("evapotranspiration", {}).get("et0_mm"),
-                    forecast_5day=weather_data.get("forecast_5day")
-                ),
-                soil=SoilFeatures(
-                    texture_class=texture.get("name"),
-                    clay_percentage=texture.get("clay_percentage"),
-                    sand_percentage=texture.get("sand_percentage"),
-                    silt_percentage=texture.get("silt_percentage"),
-                    ph_water=chemistry.get("ph"),
-                    organic_carbon=chemistry.get("organic_carbon_percent"),
-                    water_retention_capacity=soil_data.get("interpretation", {}).get("water_retention"),
-                    drainage_class=soil_data.get("interpretation", {}).get("drainage")
-                ),
-                soil_moisture=SoilMoistureFeatures(
-                    surface_moisture=surface_moisture_data.get("moisture_m3_m3"),
-                    moisture_10cm=root_zone_data.get("moisture_m3_m3"),
-                    moisture_status=moisture_data.get("status"),
-                    moisture_layers=moisture_data
-                ),
-                regulations=RegulationFeatures(
-                    department=regulation_data.get("department"),
-                    restriction_level=regulation_data.get("restriction_level"),
-                    irrigation_allowed=regulation_data.get("irrigation_allowed"),
-                    summary=regulation_data.get("summary")
-                ),
-                data_timestamp=datetime.utcnow(),
-                is_fresh=True
-            )
+                # Build AggregatedData with database values
+                aggregated = AggregatedData(
+                    location_id=location_id,
+                    weather=WeatherFeatures(
+                        temperature=current_weather.get("temperature") or 20.0,
+                        humidity=current_weather.get("humidity") or 60,
+                        pressure=current_weather.get("pressure") or 1013,
+                        wind_speed=current_weather.get("wind_speed_kmh") or 10.0,
+                        cloudiness=current_weather.get("cloud_cover") or 50,
+                        et0_daily=float(weather_row.et0_daily) if weather_row and weather_row.et0_daily else 4.0,
+                        forecast_5day=None  # Can be parsed from weather_row.forecast_data if needed
+                    ),
+                    soil=SoilFeatures(
+                        texture_class=soil_data.get("texture_class") or "loam",
+                        clay_percentage=soil_data.get("clay_percentage") or 25.0,  
+                        sand_percentage=float(soil_row.sand_percentage) if soil_row and soil_row.sand_percentage else 35.0,
+                        silt_percentage=float(soil_row.silt_percentage) if soil_row and soil_row.silt_percentage else 40.0,
+                        ph_water=soil_data.get("ph_water") or 7.0,
+                        organic_carbon=float(soil_row.organic_carbon) if soil_row and soil_row.organic_carbon else 2.5,
+                        water_retention_capacity=soil_row.water_retention_capacity if soil_row else "medium",
+                        drainage_class=soil_row.drainage_class if soil_row else "moderate"
+                    ),
+                    soil_moisture=SoilMoistureFeatures(
+                        surface_moisture=float(surface_moisture_data.get("moisture_m3_m3")) * 100 if surface_moisture_data.get("moisture_m3_m3") else 30.0,
+                        moisture_10cm=float(moisture_row.moisture_10cm) if moisture_row and moisture_row.moisture_10cm else 28.0,
+                        moisture_status=moisture_row.moisture_status if moisture_row else "optimal",
+                        moisture_layers=None
+                    ),
+                    regulations=RegulationFeatures(
+                        department=regulation_data.get("department"),
+                        restriction_level=regulation_data.get("restriction_level"),
+                        irrigation_allowed=regulation_data.get("irrigation_allowed"),
+                        summary=regulation_data.get("summary")
+                    ),
+                    data_timestamp=datetime.utcnow(),
+                    is_fresh=True
+                )
             
             return aggregated
             
@@ -300,6 +337,176 @@ class DataService:
             logger.error(f"❌ Error collecting fresh data: {e}")
             raise Exception(f"Data collection error: {str(e)}")
 
+    # ========================================================================
+    # DATABASE QUERIES FOR PARCELS AND CROPS
+    # ========================================================================
+    
+    async def get_parcel_crop_info(self, parcel_id: str) -> Optional[dict]:
+        """
+        Query database for active crop information on a specific parcel
+        
+        Args:
+            parcel_id: UUID string of the parcel
+            
+        Returns:
+            Dict with parcel and crop information, or None if not found
+        """
+        try:
+            async with AsyncSessionLocal() as session:
+                # Query using the active_crops view we created in the schema
+                query = text("""
+                    SELECT 
+                        p.id as parcel_id,
+                        p.name as parcel_name,
+                        p.latitude,
+                        p.longitude,
+                        p.surface_area,
+                        p.irrigation_system,
+                        u.first_name,
+                        u.last_name,
+                        u.email,
+                        pc.id as parcel_crop_id,
+                        ct.code as crop_code,
+                        ct.name_fr as crop_name,
+                        ct.category as crop_category,
+                        pc.planting_date,
+                        pc.days_since_planting,
+                        pc.current_stage,
+                        pc.current_kc,
+                        ct.kc_initial,
+                        ct.kc_mid,
+                        ct.kc_end,
+                        ct.optimal_soil_moisture_min,
+                        ct.optimal_soil_moisture_max,
+                        ct.root_depth_cm,
+                        pc.variety,
+                        pc.notes
+                    FROM parcels p
+                    JOIN users u ON p.user_id = u.id
+                    JOIN parcel_crops pc ON p.id = pc.parcel_id
+                    JOIN crop_types ct ON pc.crop_type_id = ct.id
+                    WHERE p.id = :parcel_id 
+                    AND p.is_active = true 
+                    AND pc.is_active = true 
+                    AND u.is_active = true
+                    LIMIT 1
+                """)
+                
+                result = await session.execute(query, {"parcel_id": parcel_id})
+                row = result.fetchone()
+                
+                if not row:
+                    logger.warning(f"❌ No active crop found for parcel {parcel_id}")
+                    return None
+                
+                # Convert to dict
+                parcel_crop_data = {
+                    "parcel": {
+                        "id": str(row.parcel_id),
+                        "name": row.parcel_name,
+                        "latitude": float(row.latitude),
+                        "longitude": float(row.longitude),
+                        "surface_area": float(row.surface_area) if row.surface_area else None,
+                        "irrigation_system": row.irrigation_system
+                    },
+                    "owner": {
+                        "first_name": row.first_name,
+                        "last_name": row.last_name,
+                        "email": row.email
+                    },
+                    "crop": {
+                        "id": str(row.parcel_crop_id),
+                        "code": row.crop_code,
+                        "name_fr": row.crop_name,
+                        "category": row.crop_category,
+                        "planting_date": row.planting_date.isoformat() if row.planting_date else None,
+                        "days_since_planting": row.days_since_planting,
+                        "current_stage": row.current_stage,
+                        "current_kc": float(row.current_kc) if row.current_kc else None,
+                        "kc_initial": float(row.kc_initial) if row.kc_initial else None,
+                        "kc_mid": float(row.kc_mid) if row.kc_mid else None,
+                        "kc_end": float(row.kc_end) if row.kc_end else None,
+                        "optimal_soil_moisture_min": float(row.optimal_soil_moisture_min) if row.optimal_soil_moisture_min else None,
+                        "optimal_soil_moisture_max": float(row.optimal_soil_moisture_max) if row.optimal_soil_moisture_max else None,
+                        "root_depth_cm": row.root_depth_cm,
+                        "variety": row.variety,
+                        "notes": row.notes
+                    }
+                }
+                
+                logger.info(f"✅ Found crop data for parcel {parcel_id}: {row.crop_name} ({row.current_stage})")
+                return parcel_crop_data
+                
+        except Exception as e:
+            logger.error(f"❌ Error querying parcel crop info: {e}")
+            return None
+    
+    async def list_active_parcels(self, user_id: Optional[str] = None) -> list:
+        """
+        List all active parcels with their current crops
+        
+        Args:
+            user_id: Optional UUID string to filter by user
+            
+        Returns:
+            List of parcel dictionaries with crop information
+        """
+        try:
+            async with AsyncSessionLocal() as session:
+                base_query = """
+                    SELECT 
+                        p.id as parcel_id,
+                        p.name as parcel_name,
+                        p.latitude,
+                        p.longitude,
+                        p.surface_area,
+                        u.first_name,
+                        u.last_name,
+                        ct.name_fr as crop_name,
+                        pc.current_stage,
+                        pc.days_since_planting
+                    FROM parcels p
+                    JOIN users u ON p.user_id = u.id
+                    LEFT JOIN parcel_crops pc ON p.id = pc.parcel_id AND pc.is_active = true
+                    LEFT JOIN crop_types ct ON pc.crop_type_id = ct.id
+                    WHERE p.is_active = true AND u.is_active = true
+                """
+                
+                if user_id:
+                    query = text(base_query + " AND u.id = :user_id ORDER BY p.name")
+                    result = await session.execute(query, {"user_id": user_id})
+                else:
+                    query = text(base_query + " ORDER BY p.name")
+                    result = await session.execute(query)
+                
+                rows = result.fetchall()
+                
+                parcels = []
+                for row in rows:
+                    parcels.append({
+                        "parcel_id": str(row.parcel_id),
+                        "name": row.parcel_name,
+                        "latitude": float(row.latitude),
+                        "longitude": float(row.longitude),
+                        "surface_area": float(row.surface_area) if row.surface_area else None,
+                        "owner": f"{row.first_name} {row.last_name}",
+                        "current_crop": row.crop_name,
+                        "crop_stage": row.current_stage,
+                        "days_since_planting": row.days_since_planting
+                    })
+                
+                logger.info(f"✅ Found {len(parcels)} active parcels")
+                return parcels
+                
+        except Exception as e:
+            logger.error(f"❌ Error listing parcels: {e}")
+            return []
+
 
 # Global service instance
 data_service = DataService()
+
+# Dependency function for FastAPI
+def get_data_service() -> DataService:
+    """FastAPI dependency to get the data service instance"""
+    return data_service

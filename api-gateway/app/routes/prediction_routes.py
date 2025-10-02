@@ -14,13 +14,112 @@ from app.models.prediction_models import (
     PredictionRequest,
     IrrigationPredictionResponse,
     DailyIrrigationPrediction,
-    ErrorResponse
+    ErrorResponse,
+    AIPredictionInput,
+    AITestRequest
 )
+from app.services.data_service import DataService, get_data_service
+from pydantic import BaseModel, Field
 from app.services.data_service import data_service
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+@router.post(
+    "/predictions/test-ai",
+    summary="Test AI prediction with sample data",
+    description="Route de test pour envoyer les données formatées vers l'IA"
+)
+async def test_ai_prediction(request: AITestRequest):
+    """
+    Route de test pour l'IA avec les données exactes spécifiées :
+    
+    DONNÉES D'ENTRÉE :
+    • Culture        : maïs
+    • Stade          : floraison  
+    • Jours plantation: 85
+    • Température    : 30.0°C
+    • Humidité air   : 45.0%
+    • Pluie 7j       : 0.0 mm
+    • Humidité sol   : 30.0%
+    • Type sol       : limoneux
+    """
+    try:
+        logger.info("🧪 Test de transmission des données vers l'IA")
+        
+        # Données d'exemple exactes comme spécifiées
+        if request.use_sample_data:
+            ai_data = AIPredictionInput(
+                culture="maïs",
+                stade="floraison",
+                jours_plantation=85,
+                temperature=30.0,
+                humidite_air=45.0,
+                pluie_7j=0.0,
+                humidite_sol=30.0,
+                type_sol="limoneux"
+            )
+        else:
+            ai_data = request.custom_data
+            
+        if not ai_data:
+            raise HTTPException(status_code=400, detail="Données IA manquantes")
+        
+        # Appel vers le service Predictive AI
+        predictive_ai_url = settings.predictive_ai_url
+        
+        logger.info(f"📤 Envoi des données vers l'IA : {predictive_ai_url}")
+        logger.info(f"📊 Données envoyées : {ai_data.dict()}")
+        
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            try:
+                # Test de connexion au service IA
+                health_response = await client.get(f"{predictive_ai_url}/health")
+                logger.info(f"🔍 IA Health Status: {health_response.status_code}")
+                
+                # Envoi des données réelles
+                prediction_response = await client.post(
+                    f"{predictive_ai_url}/api/v1/predict/irrigation",
+                    json=ai_data.dict(),
+                    headers={"Content-Type": "application/json"}
+                )
+                
+                logger.info(f"📨 Réponse IA Status: {prediction_response.status_code}")
+                
+                if prediction_response.status_code == 200:
+                    ai_result = prediction_response.json()
+                    return {
+                        "success": True,
+                        "ai_service_status": "accessible",
+                        "data_sent": ai_data.dict(),
+                        "ai_response": ai_result,
+                        "message": "✅ Données envoyées avec succès à l'IA"
+                    }
+                else:
+                    return {
+                        "success": False,
+                        "ai_service_status": "error",
+                        "data_sent": ai_data.dict(),
+                        "error": f"IA returned {prediction_response.status_code}",
+                        "details": prediction_response.text[:500],
+                        "message": "❌ Erreur lors de l'envoi à l'IA"
+                    }
+                    
+            except httpx.RequestError as e:
+                logger.error(f"❌ Erreur de connexion à l'IA: {e}")
+                return {
+                    "success": False,
+                    "ai_service_status": "unreachable",
+                    "data_sent": ai_data.dict(),
+                    "error": str(e),
+                    "message": "🔌 Service IA non accessible"
+                }
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur test IA: {e}")
+        raise HTTPException(status_code=500, detail=f"Erreur test IA: {str(e)}")
 
 
 @router.post(
@@ -268,3 +367,283 @@ async def get_prediction_history(
         "longitude": longitude,
         "limit": limit
     }
+
+# ========================================================================
+# ROUTE DE TEST - Pipeline BDD → IA
+# ========================================================================
+
+class TestIARequest(BaseModel):
+    """Requête pour tester le pipeline vers l'IA avec parcelle depuis BDD"""
+    parcel_id: str = Field(..., description="ID de la parcelle (UUID)")
+    city: str = Field(None, description="Ville pour optimiser la collecte (optionnel si parcelle trouvée)")
+
+class TestIARequestLegacy(BaseModel):
+    """Ancienne requête pour tests manuels (legacy)"""
+    latitude: float = Field(46.5802, description="Latitude (défaut: Poitiers)")
+    longitude: float = Field(0.3404, description="Longitude (défaut: Poitiers)")
+    culture: str = Field("maïs", description="Type de culture: maïs ou tomate")
+    jours_plantation: int = Field(85, description="Jours depuis plantation")
+    city: str = Field(None, description="Ville pour optimiser la collecte")
+
+@router.post(
+    "/test-ia-pipeline",
+    summary="Test Pipeline BDD → IA avec Parcelle",
+    description="Récupère la parcelle depuis BDD, collecte les données, formate pour l'IA, et teste l'envoi"
+)
+async def test_ia_pipeline(
+    request: TestIARequest,
+    data_service: DataService = Depends(get_data_service)
+):
+    """
+    Route de test pour vérifier le pipeline complet avec parcelle de la BDD:
+    1. Récupération des infos parcelle/culture depuis BDD
+    2. Collecte des données météo/sol depuis APIs
+    3. Formatage selon le format IA
+    4. Tentative d'envoi vers l'IA Predictive
+    """
+    logger.info(f"🧪 TEST Pipeline IA - Parcelle: {request.parcel_id}")
+    
+    try:
+        # ÉTAPE 1: Récupération des informations parcelle/culture depuis BDD
+        logger.info("🏡 Récupération des infos parcelle depuis BDD...")
+        parcel_crop_info = await data_service.get_parcel_crop_info(request.parcel_id)
+        
+        if not parcel_crop_info:
+            return {
+                "status": "error",
+                "message": f"Parcelle {request.parcel_id} non trouvée ou aucune culture active",
+                "error": "parcel_not_found"
+            }
+        
+        parcel = parcel_crop_info["parcel"]
+        crop = parcel_crop_info["crop"]
+        
+        logger.info(f"✅ Parcelle trouvée: {parcel['name']} - Culture: {crop['name_fr']} ({crop['current_stage']})")
+        
+        # ÉTAPE 2: Collecte des données depuis BDD/APIs
+        logger.info("📊 Collecte des données météo/sol depuis APIs...")
+        aggregated_data, is_fresh = await data_service.get_aggregated_data(
+            latitude=parcel["latitude"],
+            longitude=parcel["longitude"],
+            city=request.city or "poitiers",  # Utiliser city fournie ou défaut
+            force_fresh=False
+        )
+        
+        logger.info(f"✅ Données collectées: {'fresh' if is_fresh else 'cached'}")
+        
+        # ÉTAPE 3: Formatage selon le format IA spécifié
+        logger.info("🔧 Formatage des données pour l'IA...")
+        
+        # Utiliser les données réelles de la parcelle
+        culture_name = crop["name_fr"].lower()
+        current_stage = crop["current_stage"] or "floraison"
+        days_since_planting = crop["days_since_planting"] or 85
+        
+        # Format des données selon spécification IA
+        ia_data = AIPredictionInput(
+            culture=culture_name,
+            stade=current_stage,
+            jours_plantation=days_since_planting,
+            temperature=aggregated_data.weather.temperature,
+            humidite_air=aggregated_data.weather.humidity,
+            pluie_7j=0.0,  # TODO: calculer depuis historique 7 jours
+            humidite_sol=aggregated_data.soil_moisture.surface_moisture,
+            type_sol=aggregated_data.soil.texture_class.lower()
+        )
+        
+        logger.info(f"📋 Données formatées pour IA: {ia_data.dict()}")
+        
+        # ÉTAPE 3: Tentative d'envoi vers l'IA
+        logger.info("🤖 Tentative d'envoi vers l'IA Predictive...")
+        
+        try:
+            # Import des config pour l'URL IA
+            from ..config import settings
+            ia_url = f"{settings.predictive_ai_url}/api/v1/predict/irrigation"
+            
+            # Test d'envoi (même si l'IA n'est pas prête)
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                response = await client.post(
+                    ia_url,
+                    json=ia_data.dict(),
+                    headers={"Content-Type": "application/json"}
+                )
+                
+                if response.status_code == 200:
+                    ia_response = response.json()
+                    logger.info("✅ IA répond avec succès!")
+                    return {
+                        "status": "success",
+                        "message": "Pipeline complet réussi - IA répond",
+                        "data_collected": {
+                            "source": "fresh" if is_fresh else "cached",
+                            "location": f"{request.latitude}, {request.longitude}",
+                            "city": request.city
+                        },
+                        "data_formatted_for_ia": ia_data.dict(),
+                        "ia_response": ia_response
+                    }
+                else:
+                    logger.warning(f"⚠️ IA répond avec erreur: {response.status_code}")
+                    
+        except httpx.TimeoutException:
+            logger.info("⏱️ Timeout IA (normal si pas encore implémentée)")
+        except httpx.ConnectError:
+            logger.info("🔌 IA non accessible (normal si pas encore démarrée)")
+        except Exception as e:
+            logger.info(f"❓ Erreur IA: {str(e)}")
+        
+        # ÉTAPE 4: Réponse de test avec les données formatées
+        return {
+            "status": "success",
+            "message": "Pipeline parcelle→collecte→formatage réussi - IA pas encore prête",
+            "parcel_info": {
+                "id": parcel["id"],
+                "name": parcel["name"],
+                "location": f"{parcel['latitude']}, {parcel['longitude']}",
+                "surface_area": parcel["surface_area"],
+                "irrigation_system": parcel["irrigation_system"],
+                "owner": f"{parcel_crop_info['owner']['first_name']} {parcel_crop_info['owner']['last_name']}"
+            },
+            "crop_info": {
+                "name": crop["name_fr"],
+                "code": crop["code"],
+                "stage": crop["current_stage"],
+                "days_since_planting": crop["days_since_planting"],
+                "planting_date": crop["planting_date"],
+                "current_kc": crop["current_kc"],
+                "variety": crop["variety"]
+            },
+            "data_collected": {
+                "source": "fresh" if is_fresh else "cached",
+                "location": f"{parcel['latitude']}, {parcel['longitude']}",
+                "city": request.city,
+                "weather": {
+                    "temperature": aggregated_data.weather.temperature,
+                    "humidity": aggregated_data.weather.humidity,
+                    "pressure": aggregated_data.weather.pressure
+                },
+                "soil": {
+                    "texture": aggregated_data.soil.texture_class,
+                    "ph": aggregated_data.soil.ph_water,
+                    "clay_percent": aggregated_data.soil.clay_percentage
+                },
+                "soil_moisture": {
+                    "surface": aggregated_data.soil_moisture.surface_moisture,
+                    "status": aggregated_data.soil_moisture.moisture_status
+                }
+            },
+            "data_formatted_for_ia": ia_data.dict(),
+            "ia_status": "not_available",
+            "next_steps": "Données prêtes pour l'IA - attendre implémentation collègue"
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur pipeline test: {e}")
+        return {
+            "status": "error",
+            "message": f"Erreur pipeline: {str(e)}",
+            "error": str(e)
+        }
+
+
+@router.get(
+    "/parcels",
+    summary="Liste des Parcelles Actives",
+    description="Récupère la liste des parcelles actives avec leurs cultures actuelles"
+)
+async def list_parcels(
+    data_service: DataService = Depends(get_data_service)
+):
+    """
+    Route pour lister toutes les parcelles actives avec leurs cultures.
+    Utile pour connaître les parcel_id disponibles pour les tests.
+    """
+    logger.info("📋 Liste des parcelles actives...")
+    
+    try:
+        parcels = await data_service.list_active_parcels()
+        
+        return {
+            "status": "success",
+            "count": len(parcels),
+            "parcels": parcels,
+            "message": f"Found {len(parcels)} active parcels",
+            "usage": "Use parcel_id from these results in /test-ia-pipeline endpoint"
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur liste parcelles: {e}")
+        return {
+            "status": "error",
+            "message": f"Erreur récupération parcelles: {str(e)}",
+            "error": str(e)
+        }
+
+
+# Legacy route for manual testing (kept for compatibility)
+@router.post(
+    "/test-ia-pipeline-legacy",
+    summary="Test Pipeline IA (Mode Manuel - Legacy)",
+    description="Version ancienne avec paramètres manuels (pour rétrocompatibilité)"
+)
+async def test_ia_pipeline_legacy(
+    request: TestIARequestLegacy,
+    data_service: DataService = Depends(get_data_service)
+):
+    """
+    Version legacy du test pipeline avec paramètres manuels.
+    Gardée pour compatibilité avec les anciens tests.
+    """
+    logger.info(f"🧪 TEST Pipeline IA Legacy - Culture: {request.culture}, Jours: {request.jours_plantation}")
+    
+    try:
+        # Utiliser l'ancienne logique
+        aggregated_data, is_fresh = await data_service.get_aggregated_data(
+            latitude=request.latitude,
+            longitude=request.longitude,
+            city=request.city or "poitiers",
+            force_fresh=False
+        )
+        
+        # Déterminer le stade de croissance selon les jours (ancienne logique)
+        def get_crop_stage(culture: str, jours: int) -> str:
+            if culture.lower() == "maïs":
+                if jours <= 25: return "émergence"
+                elif jours <= 65: return "croissance végétative"
+                elif jours <= 115: return "floraison"
+                else: return "maturation"
+            elif culture.lower() in ["tomate", "tomates"]:
+                if jours <= 30: return "transplantation"
+                elif jours <= 65: return "croissance végétative"
+                elif jours <= 105: return "floraison"
+                else: return "maturation"
+            return "floraison"  # défaut
+        
+        stade = get_crop_stage(request.culture, request.jours_plantation)
+        
+        ia_data = AIPredictionInput(
+            culture=request.culture,
+            stade=stade,
+            jours_plantation=request.jours_plantation,
+            temperature=aggregated_data.weather.temperature,
+            humidite_air=aggregated_data.weather.humidity,
+            pluie_7j=0.0,
+            humidite_sol=aggregated_data.soil_moisture.surface_moisture,
+            type_sol=aggregated_data.soil.texture_class.lower()
+        )
+        
+        return {
+            "status": "success",
+            "message": "Pipeline legacy - données formatées manuellement",
+            "data_formatted_for_ia": ia_data.dict(),
+            "note": "Utiliser /test-ia-pipeline avec parcel_id pour le mode BDD"
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur pipeline legacy: {e}")
+        return {
+            "status": "error",
+            "message": f"Erreur pipeline legacy: {str(e)}",
+            "error": str(e)
+        }

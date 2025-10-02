@@ -48,7 +48,7 @@ app.include_router(
 
 app.include_router(
     prediction_routes.router,
-    prefix=settings.api_prefix,
+    prefix=f"{settings.api_prefix}/predict",
     tags=["Predictions"]
 )
 
