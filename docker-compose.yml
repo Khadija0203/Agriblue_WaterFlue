@@ -87,25 +87,51 @@ services:
       - ./gen-ai-assistant/app:/app
     restart: unless-stopped
 
-  # API Gateway
+  # API Gateway - Point d'entrée unifié
   api-gateway:
     build:
       context: ./api-gateway
       dockerfile: Dockerfile
     container_name: agriblue-api-gateway
     environment:
+      # Microservices URLs
       DATA_COLLECTOR_URL: http://data-collector:8000
       PREDICTIVE_AI_URL: http://predictive-ai:8000
       GEN_AI_URL: http://gen-ai-assistant:8000
+      
+      # PostgreSQL connection
+      POSTGRES_USER: agriblue_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme123}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: agriblue_db
+      
+      # Cache settings
+      CACHE_TTL_SECONDS: 3600
+      
+      # JWT settings (for future authentication)
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production}
+      
+      # Debug mode
+      DEBUG: ${DEBUG:-false}
     ports:
       - "8000:8000"
     depends_on:
-      - data-collector
-      - predictive-ai
-      - gen-ai-assistant
+      postgres:
+        condition: service_healthy
+      data-collector:
+        condition: service_started
     networks:
       - agriblue-network
+    volumes:
+      - ./api-gateway/app:/app/app
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
   # Frontend (Optionnel)
   frontend:
