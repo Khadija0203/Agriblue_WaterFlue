@@ -143,6 +143,36 @@ class AgriBlueAPIService:
     def get_environmental_summary(self, location: str = "Poitiers") -> Dict[str, Any]:
         """Récupère un résumé des conditions environnementales avec score d'irrigation"""
         return self._make_request("GET", "/data/summary", params={"location": location})
+    
+    def predict_with_real_data(self) -> Dict[str, Any]:
+        """
+        Effectue une prédiction d'irrigation avec les données réelles collectées
+        
+        Utilise le workflow complet :
+        1. Récupère les dernières données de la base
+        2. Les transforme pour l'IA 
+        3. Fait la prédiction
+        4. Retourne le résultat avec données réelles + prédiction
+        
+        Returns:
+            Dict contenant les données réelles utilisées et la prédiction IA
+        """
+        return self._make_request("POST", "/predict/predictions/real-data")
+    
+    def predict_with_real_data_tomato(self) -> Dict[str, Any]:
+        """
+        Effectue une prédiction d'irrigation TOMATE avec les données réelles collectées
+        
+        Utilise le workflow complet optimisé pour la culture de tomate :
+        1. Récupère les dernières données environnementales
+        2. Applique les paramètres spécifiques à la tomate (cycle court, Kc adapté)
+        3. Fait la prédiction IA avec paramètres tomate
+        4. Retourne le résultat avec recommandations spécifiques tomate
+        
+        Returns:
+            Dict contenant les données réelles et prédiction spécifique tomate
+        """
+        return self._make_request("POST", "/predict/predictions/real-data-tomato")
 
 
 class PredictiveAIService:

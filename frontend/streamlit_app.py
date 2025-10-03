@@ -32,7 +32,7 @@ except ImportError:
 try:
     from ml_prediction import render_ml_prediction_page
     from ai_chatbot import render_chatbot_page
-    from api_services import check_services_status
+    from api_services import check_services_status, get_api_service
 except ImportError as e:
     st.error(f"❌ Erreur d'import des modules AI : {e}")
     # Fallback functions
@@ -42,6 +42,11 @@ except ImportError as e:
         st.error("❌ Module chatbot IA non disponible")
     def check_services_status():
         return {"API Gateway": False, "Predictive AI": False, "Gen AI": False}
+    def get_api_service():
+        class FakeApiService:
+            def test_predictive_ai(self):
+                return {"error": "Service API non disponible"}
+        return FakeApiService()
 
 # Configuration de la page
 st.set_page_config(
@@ -683,179 +688,206 @@ def show_weather_page():
         for key, value in weather_data.items():
             st.metric(key, value)
     
-    with col2:
-        st.markdown("### 📈 Prévisions 7 jours")
-        
-        # Graphique des prévisions
-        dates = pd.date_range(start=datetime.now(), periods=7, freq='D')
-        temperatures = [22, 25, 28, 30, 27, 24, 23]
-        precipitations = [0, 2, 0, 0, 5, 8, 1]
-        
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(x=dates, y=temperatures, name="Température (°C)", line=dict(color="#4CAF50")))
-        fig.add_trace(go.Bar(x=dates, y=precipitations, name="Précipitations (mm)", marker_color="#2196F3"))
-        
-        fig.update_layout(
-            title="Prévisions Météorologiques",
-            xaxis_title="Date",
-            yaxis_title="Valeur",
-            height=400
-        )
-        
-        st.plotly_chart(fig, use_container_width=True)
+
 
 def show_irrigation_page():
-    """Page des recommandations d'irrigation"""
-    st.markdown("## 💧 Recommandations d'Irrigation")
+    """Page des recommandations d'irrigation avec prédictions IA"""
+    st.markdown("## 💧 Recommandations d'Irrigation Intelligentes")
+    st.markdown("*Prédictions basées sur l'IA et les données environnementales temps réel*")
     
-    # Vérifier si l'agriculteur a configuré ses parcelles
-    if "farmer_config" not in st.session_state or not st.session_state.farmer_config.get("parcelles"):
-        st.warning("⚠️ Veuillez d'abord configurer vos parcelles dans la page 'Configuration Agriculteur'")
+    # Contrôles
+    col1, col2, col3 = st.columns([2, 1, 1])
+    
+    with col1:
+        st.markdown("📍 **Localisation :** Poitiers")
+    
+    with col2:
+        culture_selectionnee = st.selectbox("🌱 Culture", ["Tomate", "Maïs"], index=0)
+    
+    with col3:
+        if st.button("🔄 Actualiser Prédictions", type="primary"):
+            st.rerun()
+    
+    # Récupération des prédictions AI
+    st.markdown("---")
+    with st.spinner("🤖 Génération des prédictions IA..."):
+        prediction_data = get_irrigation_predictions(culture_selectionnee)
+    
+    if prediction_data.get("error"):
+        st.error(f"❌ Erreur lors de la récupération des prédictions : {prediction_data['error']}")
+        st.info("Vérifiez que l'API Gateway et le service Predictive AI sont démarrés.")
         return
     
-    parcelles = st.session_state.farmer_config["parcelles"]
-    
-    # Générer des recommandations basées sur les vraies données
-    recommandations_data = []
-    for parcelle in parcelles:
-        besoin_base = parcelle['besoins_eau_estimés']
+    # Affichage des prédictions
+    display_irrigation_predictions(prediction_data, culture_selectionnee)
+
+
+def get_irrigation_predictions(culture):
+    """Récupère les prédictions d'irrigation avec les données réelles depuis l'API"""
+    try:
+        # Utilisation du service API avec les données réelles
+        api_service = get_api_service()
         
-        # Ajustements selon le type de sol
-        facteur_sol = {"Argileux": 0.8, "Limoneux": 1.0, "Sableux": 1.3, "Argilo-limoneux": 0.9, "Limono-sableux": 1.1}
-        besoin_ajuste = besoin_base * facteur_sol.get(parcelle['type_sol'], 1.0)
-        
-        # Déterminer l'urgence
-        if besoin_ajuste > 45:
-            urgence = "🔴"
-            niveau = "Élevé"
-        elif besoin_ajuste > 30:
-            urgence = "🟡"
-            niveau = "Moyen"
+        # Appel à l'endpoint approprié selon la culture sélectionnée
+        if culture.lower() == "tomate":
+            result = api_service.predict_with_real_data_tomato()
         else:
-            urgence = "🟢"
-            niveau = "Faible"
+            # Par défaut (Maïs ou autres)
+            result = api_service.predict_with_real_data()
         
-        # Horaire optimal selon l'exposition
-        timing_map = {"Sud": "06h00", "Sud-Est": "06h30", "Est": "07h00", "Sud-Ouest": "18h00", "Ouest": "18h30", "Nord": "07h30"}
-        timing = timing_map.get(parcelle['exposition'], "06h00")
-        
-        recommandations_data.append({
-            "Parcelle": f"{parcelle['nom']} - {parcelle['culture']}",
-            "Besoin": niveau,
-            "Quantité": f"{besoin_ajuste:.0f} L/m²",
-            "Timing": f"{timing} - Matin" if "06" in timing or "07" in timing else f"{timing} - Soir",
-            "Urgence": urgence,
-            "Superficie": parcelle['superficie'],
-            "Type_sol": parcelle['type_sol'],
-            "Stade": parcelle['stade']
-        })
+        if result.get("status") == "success":
+            return result
+        else:
+            return {"error": result.get("message", "Erreur lors de la prédiction avec données réelles")}
+            
+    except Exception as e:
+        return {"error": f"Erreur lors de la récupération des prédictions : {str(e)}"}
+
+
+def display_irrigation_predictions(prediction_data, culture):
+    """Affiche les résultats de prédiction d'irrigation avec données réelles"""
     
-    df = pd.DataFrame(recommandations_data)
+    # Extraction des données réelles utilisées
+    real_data = prediction_data.get("real_data_used", {})
+    ai_prediction = prediction_data.get("ai_prediction", {})
+    recommendation = prediction_data.get("recommendation", "")
     
-    st.markdown("### 📋 Recommandations du Jour")
+    # Extraction des valeurs de prédiction
+    irrigation_mm = ai_prediction.get("irrigation_mm", 0)
+    confidence = ai_prediction.get("confidence", 0) * 100  # Convertir en pourcentage
+    interpretation = ai_prediction.get("interpretation", "")
     
-    # Affichage sous forme de cartes plus visuelles
-    for i, row in df.iterrows():
-        with st.container():
-            st.markdown(f"""
-            <div class="feature-card" style="border-left-color: {'#f44336' if row['Urgence'] == '🔴' else '#ff9800' if row['Urgence'] == '🟡' else '#4caf50'};">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <h4>{row['Urgence']} {row['Parcelle']}</h4>
-                        <p><strong>Quantité:</strong> {row['Quantité']} | <strong>Horaire:</strong> {row['Timing']}</p>
-                        <p><small>Sol {row['Type_sol']} • Stade {row['Stade']} • {row['Superficie']} ha</small></p>
-                    </div>
-                    <div style="text-align: right;">
-                        <h3 style="margin: 0; color: {'#f44336' if row['Urgence'] == '🔴' else '#ff9800' if row['Urgence'] == '🟡' else '#4caf50'};">
-                            {row['Besoin']}
-                        </h3>
-                    </div>
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
+    # Résultat principal
+    st.markdown("## 🎯 Recommandation IA avec Données Réelles")
+    st.markdown(f"*Basé sur les conditions actuelles de Poitiers - {real_data.get('timestamp', 'N/A')[:16]}*")
     
-    # Détail d'une parcelle sélectionnée
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        if irrigation_mm > 1:
+            st.success("💧 **Irrigation Recommandée**")
+        elif irrigation_mm > 0:
+            st.info("💧 **Irrigation Légère**") 
+        else:
+            st.success("🌱 **Pas d'irrigation nécessaire**")
+    
+    with col2:
+        st.metric(
+            label="💧 Quantité d'eau",
+            value=f"{irrigation_mm:.1f} mm",
+            help="Quantité d'eau recommandée par l'IA"
+        )
+    
+    with col3:
+        st.metric(
+            label="🎯 Confiance IA",
+            value=f"{confidence:.1f}%",
+            help="Niveau de confiance du modèle prédictif"
+        )
+    
+    # Interprétation de l'IA
+    if interpretation:
+        st.info(f"🧠 **Analyse IA :** {interpretation}")
+    
+
+    
+    # Détails de la recommandation
     st.markdown("---")
-    st.markdown("### 🔍 Détail d'une Parcelle")
-    
-    selected_parcelle = st.selectbox("Sélectionner une parcelle", df["Parcelle"].tolist())
-    selected_data = df[df["Parcelle"] == selected_parcelle].iloc[0]
+    st.markdown("### 📋 Plan d'Irrigation Détaillé")
     
     col1, col2 = st.columns(2)
     
     with col1:
-        st.markdown("#### 💧 Plan d'Irrigation Recommandé")
+        st.markdown("#### 💧 Détails Techniques")
         
-        quantite = float(selected_data['Quantité'].replace(' L/m²', ''))
-        superficie_m2 = selected_data['Superficie'] * 10000
-        volume_total = quantite * superficie_m2
-        duree_arrosage = volume_total / 1000 * 0.6  # Estimation durée en minutes
+        # Calculs pour l'irrigation
+        superficie_ha = 2.5  # Exemple
+        superficie_m2 = superficie_ha * 10000
+        volume_total = irrigation_mm * superficie_m2 / 1000  # en m³
+        duree_minutes = volume_total * 0.8  # Estimation durée
         
         st.markdown(f"""
-        **Quantité optimale:** {quantite:.0f} L/m²  
-        **Volume total:** {volume_total/1000:.0f} m³  
-        **Durée estimée:** {duree_arrosage:.0f} minutes  
-        **Heure recommandée:** {selected_data['Timing']}  
-        **Fréquence:** Tous les 2-3 jours  
-        
-        **Justification IA:**
-        - Stade critique: {selected_data['Stade']}
-        - Sol {selected_data['Type_sol']}: rétention adaptée
-        - Superficie: {selected_data['Superficie']} hectares
-        - Urgence: {selected_data['Besoin']} {selected_data['Urgence']}
+        **Culture analysée:** {culture}  
+        **Superficie:** {superficie_ha} hectares  
+        **Volume total requis:** {volume_total:.0f} m³  
+        **Durée d'irrigation:** {duree_minutes:.0f} minutes  
+        **Heure optimale:** 06h30 - 08h00 (matin)  
+        **Fréquence recommandée:** {"Quotidienne" if irrigation_mm > 1 else "Tous les 3-4 jours"}  
         """)
+        
+        # Justification IA
+        st.markdown("#### 🧠 Justification de l'IA")
+        if interpretation:
+            st.info(f"🧠 **Analyse IA détaillée :** {interpretation}")
+        elif irrigation_mm > 1:
+            st.info(f"L'IA recommande une irrigation de {irrigation_mm:.1f}mm basée sur l'analyse des conditions réelles : température {real_data.get('temperature', 0):.1f}°C, humidité sol {real_data.get('humidite_sol', 0):.0f}%, humidité air {real_data.get('humidite_air', 0):.0f}%.")
+        else:
+            st.info(f"L'IA considère que les conditions actuelles sont suffisantes. Conditions analysées : température {real_data.get('temperature', 0):.1f}°C, humidité sol {real_data.get('humidite_sol', 0):.0f}%.")
     
     with col2:
-        st.markdown("#### 📊 Économies Prévues")
+        st.markdown("#### 📊 Analyse Comparative")
         
-        # Calcul des économies
-        consommation_traditionnelle = quantite * 1.4  # 40% de surconsommation traditionnelle
-        economie_volume = (consommation_traditionnelle - quantite) * superficie_m2 / 1000
-        economie_cout = economie_volume * 1.5  # Prix moyen eau 1.5€/m³
-        
-        # Graphique d'économies
-        economie_data = {
-            "Méthode": ["Traditionnelle", "AgriBlue"],
-            "Consommation (m³)": [consommation_traditionnelle * superficie_m2 / 1000, volume_total / 1000],
-            "Coût (€)": [consommation_traditionnelle * superficie_m2 / 1000 * 1.5, volume_total / 1000 * 1.5]
+        # Graphique de comparaison
+        methodes_data = {
+            "Méthode": ["Irrigation Traditionnelle", "Prédiction IA AgriBlue"],
+            "Consommation (m³)": [volume_total * 1.35, volume_total],
+            "Coût (€)": [volume_total * 1.35 * 1.5, volume_total * 1.5],
+            "Efficacité (%)": [75, 96]
         }
         
         fig = px.bar(
-            economie_data, 
+            methodes_data, 
             x="Méthode", 
             y="Consommation (m³)",
             color="Méthode",
-            color_discrete_map={"Traditionnelle": "#FF6B6B", "AgriBlue": "#4CAF50"},
+            color_discrete_map={"Irrigation Traditionnelle": "#FF6B6B", "Prédiction IA AgriBlue": "#4CAF50"},
             text="Coût (€)"
         )
         fig.update_traces(texttemplate='%{text:.0f}€', textposition='outside')
-        fig.update_layout(height=400, title=f"Économie: {economie_volume:.0f} m³ ({economie_cout:.0f}€)")
+        fig.update_layout(height=400, title="Comparaison des Méthodes d'Irrigation")
         
         st.plotly_chart(fig, use_container_width=True)
         
         # Métriques d'économies
+        economie_volume = volume_total * 0.35
+        economie_cout = economie_volume * 1.5
+        
         st.metric("💧 Eau économisée", f"{economie_volume:.0f} m³")
         st.metric("💰 Coût économisé", f"{economie_cout:.0f} €")
-        st.metric("📊 Réduction", f"{((consommation_traditionnelle - quantite) / consommation_traditionnelle * 100):.0f}%")
+        st.metric("🌱 Gain efficacité", "21%")
     
-    # Résumé de l'exploitation
+
+    
+
+    
+    # Actions recommandées
     st.markdown("---")
-    st.markdown("### 🌍 Résumé Exploitation")
+    st.markdown("### ⚡ Actions Recommandées")
     
-    col1, col2, col3, col4 = st.columns(4)
-    
-    total_volume = sum(float(row['Quantité'].replace(' L/m²', '')) * row['Superficie'] * 10000 for _, row in df.iterrows()) / 1000
-    total_economie = total_volume * 0.4 * 1.5  # 40% d'économie sur le coût
-    parcelles_urgentes = len(df[df['Urgence'] == '🔴'])
-    
-    with col1:
-        st.metric("💧 Volume Total", f"{total_volume:.0f} m³")
-    with col2:
-        st.metric("💰 Économie Prévue", f"{total_economie:.0f} €")
-    with col3:
-        st.metric("⚠️ Parcelles Urgentes", parcelles_urgentes)
-    with col4:
-        st.metric("🎯 Efficacité", "96%")
+    if irrigation_mm > 1:
+        st.success(f"""
+        **🚀 Plan d'Action Immédiat :**
+        1. **Démarrer l'irrigation** dès demain matin (06h30)
+        2. **Durée recommandée :** {duree_minutes:.0f} minutes
+        3. **Quantité recommandée :** {irrigation_mm:.1f}mm
+        4. **Vérifier l'humidité** du sol après irrigation
+        5. **Surveiller** les prévisions météo des prochains jours
+        """)
+    elif irrigation_mm > 0:
+        st.info(f"""
+        **� Irrigation Légère Recommandée :**
+        1. **Irrigation modérée** de {irrigation_mm:.1f}mm conseillée
+        2. **Surveiller** l'évolution dans les prochaines heures
+        3. **Ajuster** selon l'évolution météorologique
+        """)
+    else:
+        st.success("""
+        **🌱 Conditions Optimales :**
+        1. **Pas d'irrigation** nécessaire actuellement
+        2. **Surveiller** l'évolution de l'humidité du sol
+        3. **Vérifier** les prédictions dans 24-48h
+        4. **Ajuster** selon les conditions météo
+        """)
 
 def show_chatbot_page():
     """Page de l'assistant IA conversationnel"""
