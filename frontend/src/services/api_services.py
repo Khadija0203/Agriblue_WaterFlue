@@ -173,6 +173,18 @@ class AgriBlueAPIService:
             Dict contenant les données réelles et prédiction spécifique tomate
         """
         return self._make_request("POST", "/predict/predictions/real-data-tomato")
+    
+    def get_latest_data(self, location: str = "Poitiers") -> Dict[str, Any]:
+        """
+        Récupère les dernières données environnementales complètes incluant les réglementations
+        
+        Args:
+            location: Ville pour laquelle récupérer les données
+            
+        Returns:
+            Dict contenant toutes les données environnementales (météo, sol, réglementations)
+        """
+        return self._make_request("GET", "/data/latest", params={"location": location})
 
 
 class PredictiveAIService:

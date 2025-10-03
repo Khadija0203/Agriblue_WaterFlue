@@ -201,24 +201,24 @@ def main():
         page = st.selectbox(
             "Choisir une page",
             [
-                "👨‍🌾 Configuration Agriculteur",
-                "🏠 Accueil",
-                " Recommandations d'Irrigation",
-                "💬 Assistant IA Chatbot",
-                "📊 Tableau de Bord"
+                "Configuration Agriculteur",
+                "Accueil",
+                "Recommandations d'Irrigation",
+                "Assistant IA Chatbot",
+                "Tableau de Bord"
             ]
         )
     
     # Routage des pages
-    if page == "👨‍🌾 Configuration Agriculteur":
+    if page == "Configuration Agriculteur":
         show_farmer_config_page()
-    elif page == "🏠 Accueil":
+    elif page == "Accueil":
         show_home_page()
-    elif page == " Recommandations d'Irrigation":
+    elif page == "Recommandations d'Irrigation":
         show_irrigation_page()
-    elif page == "💬 Assistant IA Chatbot":
+    elif page == "Assistant IA Chatbot":
         render_chatbot_page()
-    elif page == "📊 Tableau de Bord":
+    elif page == "Tableau de Bord":
         show_dashboard_page()
 
 def check_services_status():
@@ -238,6 +238,74 @@ def check_services_status():
         pass
     
     return services
+
+def afficher_carte_localisation(ville):
+    """Affiche une carte avec la localisation du champs ou message d'erreur"""
+    
+    # Dictionnaire des coordonnées des villes supportées
+    coordonnees_villes = {
+        "Poitiers": {"lat": 46.5802, "lon": 0.3404, "region": "Nouvelle-Aquitaine"},
+        "Paris": {"lat": 48.8566, "lon": 2.3522, "region": "Île-de-France"},
+        "Lyon": {"lat": 45.7640, "lon": 4.8357, "region": "Auvergne-Rhône-Alpes"},
+        "Marseille": {"lat": 43.2965, "lon": 5.3698, "region": "Provence-Alpes-Côte d'Azur"},
+        "Toulouse": {"lat": 43.6047, "lon": 1.4442, "region": "Occitanie"},
+        "Nice": {"lat": 43.7102, "lon": 7.2620, "region": "Provence-Alpes-Côte d'Azur"},
+        "Nantes": {"lat": 47.2184, "lon": -1.5536, "region": "Pays de la Loire"},
+        "Montpellier": {"lat": 43.6110, "lon": 3.8767, "region": "Occitanie"},
+        "Strasbourg": {"lat": 48.5734, "lon": 7.7521, "region": "Grand Est"},
+        "Bordeaux": {"lat": 44.8378, "lon": -0.5792, "region": "Nouvelle-Aquitaine"},
+        "Lille": {"lat": 50.6292, "lon": 3.0573, "region": "Hauts-de-France"},
+        "Rennes": {"lat": 48.1173, "lon": -1.6778, "region": "Bretagne"},
+        "Reims": {"lat": 49.2583, "lon": 4.0317, "region": "Grand Est"},
+        "Tours": {"lat": 47.3941, "lon": 0.6848, "region": "Centre-Val de Loire"},
+        "Amiens": {"lat": 49.8942, "lon": 2.2957, "region": "Hauts-de-France"}
+    }
+    
+    st.markdown("---")
+    st.markdown("### 🗺️ Localisation du Champs")
+    
+    if ville in coordonnees_villes:
+        coord = coordonnees_villes[ville]
+        
+        # Affichage des informations de localisation
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric("📍 Ville", ville)
+        with col2:
+            st.metric("🗺️ Région", coord["region"])
+        with col3:
+            st.metric("🌐 Coordonnées", f"{coord['lat']:.2f}, {coord['lon']:.2f}")
+        
+        # Création de la carte réelle avec Streamlit
+        st.markdown("### 🗺️ Localisation sur la Carte")
+        
+        # Données pour la carte
+        map_data = pd.DataFrame({
+            'lat': [coord['lat']],
+            'lon': [coord['lon']]
+        })
+        
+        # Affichage de la vraie carte géographique
+        st.map(map_data, zoom=10)
+        
+        st.success(f"✅ Localisation trouvée: {ville}, {coord['region']}")
+        
+    else:
+        # Localisation non supportée - afficher la France
+        st.warning(f"⚠️ Localisation '{ville}' non prise en charge")
+        
+        # Coordonnées du centre de la France
+        france_center = pd.DataFrame({
+            'lat': [46.603354],  # Centre géographique de la France
+            'lon': [1.888334]
+        })
+        
+        st.markdown("### 🗺️ Carte Générale de la France")
+        
+        # Affichage de la carte de France avec zoom large
+        st.map(france_center, zoom=5)
+        
+        st.info("📍 Localisation générale de la France affichée. Contactez-nous pour ajouter votre ville.")
 
 def show_farmer_config_page():
     """Page de configuration des informations agriculteur"""
@@ -307,6 +375,15 @@ def show_farmer_config_page():
         
         with col1:
             nom_champs = st.text_input("Nom du champs", placeholder="Ex: Champs A12")
+            
+            # Liste des villes disponibles
+            villes_disponibles = [
+                "Poitiers", "Paris", "Lyon", "Marseille", "Toulouse", 
+                "Nice", "Nantes", "Montpellier", "Strasbourg", "Bordeaux",
+                "Lille", "Rennes", "Reims", "Tours", "Amiens"
+            ]
+            localisation = st.selectbox("Localisation du champs", villes_disponibles, index=0)
+            
             culture = st.selectbox("Type de culture", list(cultures_data.keys()))
             superficie = st.number_input("Superficie (hectares)", min_value=0.1, max_value=1000.0, value=1.0, step=0.1)
             
@@ -339,6 +416,7 @@ def show_farmer_config_page():
             if nom_champs:
                 nouveau_champs = {
                     "nom": nom_champs,
+                    "localisation": localisation,
                     "culture": culture,
                     "stade": stade,
                     "superficie": superficie,
@@ -351,7 +429,11 @@ def show_farmer_config_page():
                 st.session_state.farmer_config["champs"].append(nouveau_champs)
                 st.session_state.farmer_config["agriculteur_nom"] = agriculteur_nom
                 st.session_state.farmer_config["exploitation_nom"] = exploitation_nom
-                st.success(f"✅ Champs '{nom_champs}' ajouté avec succès!")
+                st.success(f"✅ Champs '{nom_champs}' ajouté avec succès à {localisation}!")
+                
+                # Affichage de la carte de localisation
+                afficher_carte_localisation(localisation)
+                
                 st.rerun()
             else:
                 st.error("⚠️ Veuillez saisir un nom de champs")
@@ -428,8 +510,6 @@ def show_farmer_config_page():
                 st.json(st.session_state.farmer_config)
     
     else:
-        st.info("🌱 Commencez par ajouter votre première parcelle ci-dessus")
-        
         # Image d'illustration
         st.image("https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?w=800&h=400&fit=crop&q=80", 
                 caption="Configurez vos champs pour des recommandations personnalisées")
@@ -482,7 +562,7 @@ def show_home_page():
     with col2:
         st.markdown(f"""
         <div class="metric-card">
-            <h3>� Superficie</h3>
+            <h3> Superficie</h3>
             <h2>{total_superficie:.1f} ha</h2>
             <p>Total exploitation</p>
         </div>
@@ -491,7 +571,7 @@ def show_home_page():
     with col3:
         st.markdown(f"""
         <div class="metric-card">
-            <h3>� Besoins</h3>
+            <h3> Besoins</h3>
             <h2>{besoins_totaux:.0f} m³</h2>
             <p>Estimés/semaine</p>
         </div>
@@ -500,7 +580,7 @@ def show_home_page():
     with col4:
         st.markdown(f"""
         <div class="metric-card">
-            <h3>� Économies</h3>
+            <h3> Économies</h3>
             <h2>25%</h2>
             <p>Prévues</p>
         </div>
@@ -735,6 +815,15 @@ def get_irrigation_predictions(culture):
             # Par défaut (Maïs ou autres)
             result = api_service.predict_with_real_data()
         
+        # Récupération des données environnementales complètes (incluant réglementations)
+        try:
+            env_data = api_service.get_latest_data(location="Poitiers")
+            if env_data.get("status") == "success":
+                result["environmental_data"] = env_data["data"]
+        except Exception as e:
+            # Si erreur, on continue sans les données environnementales
+            result["environmental_data"] = None
+        
         if result.get("status") == "success":
             return result
         else:
@@ -791,9 +880,66 @@ def display_irrigation_predictions(prediction_data, culture):
     
 
     
+    # Affichage des réglementations - NOUVEAUTÉ AgriBlue
+    st.markdown("---")
+    st.markdown("### 📋 Conformité Réglementaire - Nouveauté AgriBlue")
+    
+    # Récupération des données de réglementation
+    env_data = prediction_data.get("environmental_data")
+    if env_data and "regulation" in env_data:
+        regulation = env_data["regulation"]
+        
+        col_reg1, col_reg2, col_reg3 = st.columns(3)
+        
+        with col_reg1:
+            if regulation.get("irrigation_allowed", True):
+                st.success("✅ **Irrigation Autorisée**")
+            else:
+                st.error("🚫 **Irrigation Interdite**")
+        
+        with col_reg2:
+            restriction_level = regulation.get("restriction_level", "none")
+            if restriction_level == "none":
+                st.info("🟢 **Aucune Restriction**")
+            else:
+                st.warning(f"🟡 **Niveau: {restriction_level.title()}**")
+        
+        with col_reg3:
+            st.metric(
+                label="📍 Département",
+                value="86 - Vienne",
+                help="Réglementation locale appliquée"
+            )
+        
+        # Résumé réglementaire
+        summary = regulation.get("summary", "Aucune information disponible")
+        if restriction_level == "none":
+            st.success(f"🏛️ **Réglementation:** {summary}")
+        else:
+            st.warning(f"⚠️ **Restriction Active:** {summary}")
+        
+        # Recommandations réglementaires
+        st.markdown("#### 🎯 Recommandations Conformité")
+        if restriction_level == "none":
+            st.markdown("""
+            - ✅ **Irrigation libre** selon les besoins des cultures
+            - 💡 **Bonnes pratiques** : Privilégier l'irrigation matinale (6h-8h)
+            - 📊 **Suivi recommandé** : Surveiller l'évolution des restrictions
+            - 🌱 **AgriBlue avantage** : Suivi automatique des changements réglementaires
+            """)
+        else:
+            st.markdown("""
+            - ⚠️ **Respecter les horaires** d'irrigation autorisés
+            - 💧 **Privilégier le goutte-à-goutte** et techniques économes
+            - 📋 **Tenir un registre** des volumes utilisés
+            - 🚨 **AgriBlue alerte** : Notification automatique des nouvelles restrictions
+            """)
+    else:
+        st.info("📋 Données réglementaires en cours de récupération...")
+    
     # Détails de la recommandation
     st.markdown("---")
-    st.markdown("### 📋 Plan d'Irrigation Détaillé")
+    st.markdown("### Plan d'Irrigation Détaillé")
     
     col1, col2 = st.columns(2)
     
@@ -875,7 +1021,7 @@ def display_irrigation_predictions(prediction_data, culture):
         """)
     elif irrigation_mm > 0:
         st.info(f"""
-        **� Irrigation Légère Recommandée :**
+        **💧 Irrigation Légère Recommandée :**
         1. **Irrigation modérée** de {irrigation_mm:.1f}mm conseillée
         2. **Surveiller** l'évolution dans les prochaines heures
         3. **Ajuster** selon l'évolution météorologique
