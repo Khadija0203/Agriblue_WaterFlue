@@ -647,3 +647,265 @@ async def test_ia_pipeline_legacy(
             "message": f"Erreur pipeline legacy: {str(e)}",
             "error": str(e)
         }
+
+
+@router.post(
+    "/predictions/real-data",
+    summary="Prédiction avec données réelles collectées",
+    description="Récupère les dernières données collectées et fait une prédiction IA"
+)
+async def predict_with_real_data():
+    """
+    Workflow complet :
+    1. Récupère les dernières données collectées
+    2. Les transforme pour l'IA 
+    3. Fait la prédiction
+    4. Retourne le résultat
+    """
+    try:
+        logger.info("🚀 Démarrage du workflow prédiction avec données réelles")
+        
+        # 1. Récupération des données réelles via HTTP
+        logger.info("📡 Récupération des dernières données collectées...")
+        
+        async with httpx.AsyncClient() as client:
+            # Appel interne à notre propre endpoint de données
+            data_response = await client.get(f"http://localhost:8000{settings.api_prefix}/data/latest?location=Poitiers")
+            
+            if data_response.status_code != 200:
+                logger.error("❌ Erreur HTTP lors de la récupération des données")
+                return {
+                    "status": "error", 
+                    "message": "Erreur HTTP lors de la récupération des données",
+                    "error": f"Status code: {data_response.status_code}"
+                }
+            
+            real_data = data_response.json()
+            
+            if not real_data or real_data.get("status") != "success":
+                logger.error("❌ Impossible de récupérer les données réelles")
+                return {
+                    "status": "error",
+                    "message": "Impossible de récupérer les données réelles", 
+                    "error": "Données non disponibles"
+                }
+            
+            data = real_data["data"]
+        logger.info(f"✅ Données récupérées : Temp={data['weather']['temperature']}°C, Sol={data['soil']['moisture_surface']*100:.0f}%")
+        
+        # 2. Transformation des données pour l'IA
+        ia_data = AIPredictionInput(
+            culture="maïs",  # Par défaut, peut être paramétré
+            stade="floraison",  # Par défaut
+            jours_plantation=75,  # Par défaut 
+            temperature=data["weather"]["temperature"],
+            humidite_air=data["weather"]["air_humidity"],
+            pluie_7j=0.0,  # À améliorer avec historique 7 jours
+            humidite_sol=data["soil"]["moisture_surface"] * 100,  # Conversion en %
+            type_sol="limoneux",  # Par défaut
+            jour_annee=276,  # Octobre
+            vent=data["weather"]["wind_speed"],
+            pression=data["weather"]["pressure"]
+        )
+        
+        logger.info("🔄 Transformation des données pour l'IA terminée")
+        
+        # 3. Appel vers l'IA prédictive
+        predictive_ai_url = settings.predictive_ai_url
+        logger.info(f"🤖 Envoi vers l'IA prédictive : {predictive_ai_url}")
+        
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            # Test de santé
+            health_response = await client.get(f"{predictive_ai_url}/health")
+            if health_response.status_code != 200:
+                raise Exception(f"Service IA indisponible (status: {health_response.status_code})")
+            
+            # Prédiction
+            prediction_response = await client.post(
+                f"{predictive_ai_url}/api/v1/predict/irrigation",
+                json=ia_data.dict(),
+                headers={"Content-Type": "application/json"}
+            )
+            
+            prediction_response.raise_for_status()
+            ai_result = prediction_response.json()
+            
+            logger.info(f"✅ Prédiction IA reçue : {ai_result.get('irrigation_mm', 'N/A')}mm")
+            
+            # 4. Formatage de la réponse finale
+            return {
+                "status": "success",
+                "workflow": "données_réelles_vers_prédiction",
+                "message": "Prédiction réalisée avec les données collectées en temps réel",
+                "real_data_used": {
+                    "temperature": data["weather"]["temperature"],
+                    "humidite_air": data["weather"]["air_humidity"], 
+                    "humidite_sol": data["soil"]["moisture_surface"] * 100,
+                    "vent": data["weather"]["wind_speed"],
+                    "pression": data["weather"]["pressure"],
+                    "timestamp": data["weather"]["timestamp"]
+                },
+                "ai_prediction": ai_result,
+                "recommendation": _generate_recommendation(ai_result)
+            }
+            
+    except Exception as e:
+        logger.error(f"❌ Erreur workflow prédiction réelle: {e}")
+        return {
+            "status": "error", 
+            "message": f"Erreur dans le workflow de prédiction: {str(e)}",
+            "error": str(e)
+        }
+
+
+@router.post(
+    "/predictions/real-data-tomato",
+    summary="Prédictions IA avec données réelles - Tomate",
+    description="Prédictions d'irrigation pour la tomate basées sur les données environnementales réelles collectées"
+)
+async def predict_with_real_data_tomato():
+    """
+    Endpoint pour prédictions d'irrigation TOMATE avec données réelles.
+    
+    Flow:
+    1. Récupère les données environnementales réelles via HTTP
+    2. Adapte les paramètres pour la culture de tomate
+    3. Envoie les données au service IA prédictif
+    4. Retourne les prédictions et recommandations pour tomate
+    
+    Returns:
+        dict: Prédictions d'irrigation spécifiques à la tomate
+    """
+    try:
+        logger.info("🍅 Démarrage workflow prédiction réelle - TOMATE")
+        
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            # 1. Récupération des données réelles via API Gateway
+            logger.info("📡 Récupération données environnementales...")
+            data_response = await client.get(f"http://localhost:8000{settings.api_prefix}/data/latest?location=Poitiers")
+            
+            if data_response.status_code != 200:
+                return {
+                    "status": "error",
+                    "message": "❌ Impossible de récupérer les données environnementales",
+                    "error": f"Data collector returned {data_response.status_code}"
+                }
+            
+            real_data = data_response.json()
+            logger.info(f"✅ Données réelles reçues: {real_data}")
+            
+            # 2. Vérification structure données
+            if not real_data or real_data.get("status") != "success":
+                return {
+                    "status": "error",
+                    "message": "❌ Données environnementales non disponibles",
+                    "error": "Données réelles non accessibles"
+                }
+            
+            data = real_data["data"]
+            logger.info(f"🍅 Données tomate: Temp={data['weather']['temperature']}°C, Sol={data['soil']['moisture_surface']*100:.0f}%")
+            
+            # 3. Transformation des données pour la TOMATE (paramètres adaptés)
+            ai_data = AIPredictionInput(
+                culture="tomate",  # 🍅 Culture spécifiée pour tomate
+                stade="floraison",  # Stade critique pour tomate
+                jours_plantation=60,  # Cycle plus court que maïs
+                temperature=data["weather"]["temperature"],
+                humidite_air=data["weather"]["air_humidity"], 
+                pluie_7j=0.0,  # À améliorer avec historique
+                humidite_sol=data["soil"]["moisture_surface"] * 100,  # Conversion en %
+                type_sol="limoneux",  # Par défaut
+                jour_annee=276,  # Octobre
+                vent=data["weather"]["wind_speed"],
+                pression=data["weather"]["pressure"]
+            )
+            
+            logger.info(f"🍅 Données formatées pour tomate: {ai_data.dict()}")
+            
+            # 3. Vérification santé service IA
+            predictive_ai_url = settings.predictive_ai_url
+            health_response = await client.get(f"{predictive_ai_url}/health")
+            if health_response.status_code != 200:
+                return {
+                    "status": "error",
+                    "message": "🔌 Service IA non accessible",
+                    "ai_service_status": "unreachable"
+                }
+            
+            # 4. Envoi des données à l'IA
+            logger.info("🤖 Envoi données au service IA prédictif...")
+            prediction_response = await client.post(
+                f"{predictive_ai_url}/api/v1/predict/irrigation",
+                json=ai_data.dict(),
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if prediction_response.status_code != 200:
+                return {
+                    "status": "error",
+                    "message": "❌ Erreur lors de la prédiction IA",
+                    "ai_response_code": prediction_response.status_code,
+                    "details": prediction_response.text[:500]
+                }
+            
+            ai_result = prediction_response.json()
+            logger.info(f"🎯 Résultat IA tomate: {ai_result}")
+            
+            # 5. Construction de la réponse complète pour tomate
+            return {
+                "status": "success",
+                "message": "✅ Prédiction tomate générée avec succès",
+                "culture": "🍅 Tomate",
+                "data_source": "real_environmental_data",
+                "real_data_collected": real_data,
+                "ai_prediction": ai_result,
+                "recommendation": _generate_tomato_recommendation(ai_result),
+                "workflow_info": {
+                    "data_collection": "✅ Données Poitiers collectées",
+                    "ai_processing": "✅ IA prédictive consultée", 
+                    "culture_parameters": "🍅 Optimisé pour tomate",
+                    "timestamp": datetime.now().isoformat()
+                }
+            }
+            
+    except Exception as e:
+        logger.error(f"❌ Erreur workflow prédiction tomate: {e}")
+        return {
+            "status": "error", 
+            "message": f"Erreur dans le workflow de prédiction tomate: {str(e)}",
+            "error": str(e)
+        }
+
+
+def _generate_tomato_recommendation(ai_result):
+    """Génère une recommandation spécifique à la tomate"""
+    if not ai_result or not ai_result.get("success"):
+        return "Impossible de générer une recommandation pour la tomate"
+    
+    irrigation_mm = ai_result.get("irrigation_mm", 0)
+    
+    if irrigation_mm == 0:
+        return "🍅 ✅ Tomate: Pas d'irrigation nécessaire actuellement"
+    elif irrigation_mm < 3:
+        return f"🍅 💧 Tomate: Irrigation légère recommandée : {irrigation_mm}mm"
+    elif irrigation_mm < 8:
+        return f"🍅 🚿 Tomate: Irrigation modérée nécessaire : {irrigation_mm}mm"
+    else:
+        return f"🍅 🌊 Tomate: Irrigation importante requise : {irrigation_mm}mm - Les tomates ont besoin d'eau régulière"
+
+
+def _generate_recommendation(ai_result):
+    """Génère une recommandation basée sur le résultat IA"""
+    if not ai_result or not ai_result.get("success"):
+        return "Impossible de générer une recommandation"
+    
+    irrigation_mm = ai_result.get("irrigation_mm", 0)
+    
+    if irrigation_mm == 0:
+        return "✅ Pas d'irrigation nécessaire actuellement"
+    elif irrigation_mm < 5:
+        return f"💧 Irrigation légère recommandée : {irrigation_mm}mm"
+    elif irrigation_mm < 15:
+        return f"🚿 Irrigation modérée nécessaire : {irrigation_mm}mm"
+    else:
+        return f"🌊 Irrigation importante requise : {irrigation_mm}mm"

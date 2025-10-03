@@ -29,6 +29,13 @@ class Settings(BaseSettings):
     postgres_port: int = int(os.getenv("POSTGRES_PORT", "5432"))
     postgres_db: str = os.getenv("POSTGRES_DB", "agriblue_db")
     
+    # Alias pour compatibilité avec les nouveaux endpoints
+    DB_USER: str = os.getenv("POSTGRES_USER", "agriblue_user")
+    DB_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "agriblue_password") 
+    DB_HOST: str = os.getenv("POSTGRES_HOST", "postgres")
+    DB_PORT: int = int(os.getenv("POSTGRES_PORT", "5432"))
+    DB_NAME: str = os.getenv("POSTGRES_DB", "agriblue_db")
+    
     @property
     def database_url(self) -> str:
         """Construct PostgreSQL connection URL"""
