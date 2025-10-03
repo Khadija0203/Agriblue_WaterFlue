@@ -121,6 +121,28 @@ class AgriBlueAPIService:
         
         return self._make_request("POST", "/predict/predictions/test-ai", 
                                 json={"use_sample_data": False, "custom_data": payload})
+    
+    # ========================================================================
+    # NOUVEAUX ENDPOINTS POUR DONNÉES TEMPS RÉEL
+    # ========================================================================
+    
+    def get_latest_environmental_data(self, location: str = "Poitiers") -> Dict[str, Any]:
+        """Récupère les dernières données environnementales collectées"""
+        return self._make_request("GET", "/data/latest", params={"location": location})
+    
+    def get_weather_history(self, location: str = "Poitiers", days: int = 7) -> Dict[str, Any]:
+        """Récupère l'historique météorologique"""
+        return self._make_request("GET", "/data/weather/history", 
+                                params={"location": location, "days": days})
+    
+    def get_soil_moisture_trends(self, location: str = "Poitiers", days: int = 7) -> Dict[str, Any]:
+        """Récupère les tendances d'humidité du sol"""
+        return self._make_request("GET", "/data/soil/trends", 
+                                params={"location": location, "days": days})
+    
+    def get_environmental_summary(self, location: str = "Poitiers") -> Dict[str, Any]:
+        """Récupère un résumé des conditions environnementales avec score d'irrigation"""
+        return self._make_request("GET", "/data/summary", params={"location": location})
 
 
 class PredictiveAIService:

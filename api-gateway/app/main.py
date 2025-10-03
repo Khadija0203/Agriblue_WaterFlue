@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import logging
 
 from app.config import settings
-from app.routes import prediction_routes, health_routes
+from app.routes import prediction_routes, health_routes, realtime_data_routes
 from app.middleware.logging_middleware import LoggingMiddleware
 
 # Configure logging
@@ -50,6 +50,12 @@ app.include_router(
     prediction_routes.router,
     prefix=f"{settings.api_prefix}/predict",
     tags=["Predictions"]
+)
+
+app.include_router(
+    realtime_data_routes.router,
+    prefix=settings.api_prefix,
+    tags=["Real-time Data"]
 )
 
 @app.on_event("startup")

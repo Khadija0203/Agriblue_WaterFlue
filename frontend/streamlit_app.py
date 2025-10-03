@@ -198,46 +198,23 @@ def main():
             [
                 "👨‍🌾 Configuration Agriculteur",
                 "🏠 Accueil",
-                "🛰️ Données Satellite",
-                "🌦️ Météo & Prédictions", 
-                "💧 Recommandations d'Irrigation",
-                "🤖 Prédiction ML",
+                " Recommandations d'Irrigation",
                 "💬 Assistant IA Chatbot",
-                "📊 Tableau de Bord",
-                "📈 Historique & Suivi"
+                "📊 Tableau de Bord"
             ]
         )
-        
-        st.markdown("---")
-        st.markdown("### ⚡ État des Services")
-        
-        # Vérification de l'état des services
-        services_status = check_services_status()
-        for service, status in services_status.items():
-            if status:
-                st.success(f"✅ {service}")
-            else:
-                st.error(f"❌ {service}")
     
     # Routage des pages
     if page == "👨‍🌾 Configuration Agriculteur":
         show_farmer_config_page()
     elif page == "🏠 Accueil":
         show_home_page()
-    elif page == "🛰️ Données Satellite":
-        show_satellite_page()
-    elif page == "🌦️ Météo & Prédictions":
-        show_weather_page()
-    elif page == "💧 Recommandations d'Irrigation":
+    elif page == " Recommandations d'Irrigation":
         show_irrigation_page()
-    elif page == "🤖 Prédiction ML":
-        render_ml_prediction_page()
     elif page == "💬 Assistant IA Chatbot":
         render_chatbot_page()
     elif page == "📊 Tableau de Bord":
         show_dashboard_page()
-    elif page == "📈 Historique & Suivi":
-        show_history_page()
 
 def check_services_status():
     """Vérifie l'état des microservices"""
@@ -266,7 +243,7 @@ def show_farmer_config_page():
     # Initialiser les données de session si nécessaire
     if "farmer_config" not in st.session_state:
         st.session_state.farmer_config = {
-            "parcelles": [],
+            "champs": [],
             "agriculteur_nom": "",
             "exploitation_nom": ""
         }
@@ -291,9 +268,9 @@ def show_farmer_config_page():
             placeholder="Ex: Ferme des Champs Verts"
         )
     
-    # Configuration des parcelles
+    # Configuration des champs
     st.markdown("---")
-    st.markdown("### 🌾 Configuration de Vos Parcelles")
+    st.markdown("### 🌾 Configuration de Vos Champs")
     
     # Données de culture disponibles
     cultures_data = {
@@ -319,12 +296,12 @@ def show_farmer_config_page():
         }
     }
     
-    # Interface d'ajout de parcelle
-    with st.expander("➕ Ajouter une nouvelle parcelle", expanded=len(st.session_state.farmer_config["parcelles"]) == 0):
+    # Interface d'ajout de champs
+    with st.expander("➕ Ajouter un nouveau champs", expanded=len(st.session_state.farmer_config["champs"]) == 0):
         col1, col2 = st.columns(2)
         
         with col1:
-            nom_parcelle = st.text_input("Nom de la parcelle", placeholder="Ex: Parcelle A12")
+            nom_champs = st.text_input("Nom du champs", placeholder="Ex: Champs A12")
             culture = st.selectbox("Type de culture", list(cultures_data.keys()))
             superficie = st.number_input("Superficie (hectares)", min_value=0.1, max_value=1000.0, value=1.0, step=0.1)
             
@@ -351,14 +328,12 @@ def show_farmer_config_page():
             type_sol = st.selectbox("Type de sol", ["Argileux", "Limoneux", "Sableux", "Argilo-limoneux", "Limono-sableux"])
             irrigation_type = st.selectbox("Type d'irrigation", ["Aspersion", "Goutte-à-goutte", "Gravitaire", "Pivot", "Rampe"])
         
-        with col4:
-            pente = st.selectbox("Pente du terrain", ["Plat (0-2%)", "Légère (2-5%)", "Modérée (5-10%)", "Forte (>10%)"])
-            exposition = st.selectbox("Exposition", ["Nord", "Sud", "Est", "Ouest", "Sud-Est", "Sud-Ouest"])
+        # Informations simplifiées (Pente et Exposition supprimées)
         
-        if st.button("➕ Ajouter cette parcelle", type="primary"):
-            if nom_parcelle:
-                nouvelle_parcelle = {
-                    "nom": nom_parcelle,
+        if st.button("➕ Ajouter ce champs", type="primary"):
+            if nom_champs:
+                nouveau_champs = {
+                    "nom": nom_champs,
                     "culture": culture,
                     "stade": stade,
                     "superficie": superficie,
@@ -366,56 +341,51 @@ def show_farmer_config_page():
                     "date_semis": date_semis.strftime("%Y-%m-%d"),
                     "type_sol": type_sol,
                     "irrigation_type": irrigation_type,
-                    "pente": pente,
-                    "exposition": exposition,
                     "besoins_eau_estimés": cultures_data[culture]["besoins_eau"].get(stade, 30)
                 }
-                st.session_state.farmer_config["parcelles"].append(nouvelle_parcelle)
+                st.session_state.farmer_config["champs"].append(nouveau_champs)
                 st.session_state.farmer_config["agriculteur_nom"] = agriculteur_nom
                 st.session_state.farmer_config["exploitation_nom"] = exploitation_nom
-                st.success(f"✅ Parcelle '{nom_parcelle}' ajoutée avec succès!")
+                st.success(f"✅ Champs '{nom_champs}' ajouté avec succès!")
                 st.rerun()
             else:
-                st.error("⚠️ Veuillez saisir un nom de parcelle")
+                st.error("⚠️ Veuillez saisir un nom de champs")
     
-    # Affichage des parcelles configurées
-    if st.session_state.farmer_config["parcelles"]:
+    # Affichage des champs configurés
+    if st.session_state.farmer_config["champs"]:
         st.markdown("---")
-        st.markdown("### 📊 Vos Parcelles Configurées")
+        st.markdown("### 📊 Vos Champs Configurés")
         
-        for i, parcelle in enumerate(st.session_state.farmer_config["parcelles"]):
-            with st.expander(f"🌾 {parcelle['nom']} - {parcelle['culture']} ({parcelle['superficie']} ha)", expanded=False):
-                col1, col2, col3 = st.columns(3)
+        for i, champs in enumerate(st.session_state.farmer_config["champs"]):
+            with st.expander(f"🌾 {champs['nom']} - {champs['culture']} ({champs['superficie']} ha)", expanded=False):
+                col1, col2 = st.columns(2)
                 
                 with col1:
-                    st.metric("Culture", parcelle['culture'])
-                    st.metric("Stade actuel", parcelle['stade'])
-                    st.metric("Superficie", f"{parcelle['superficie']} ha")
+                    st.metric("Culture", champs['culture'])
+                    st.metric("Stade actuel", champs['stade'])
+                    st.metric("Superficie", f"{champs['superficie']} ha")
+                    st.metric("Type de sol", champs['type_sol'])
                 
                 with col2:
-                    st.metric("Type de sol", parcelle['type_sol'])
-                    st.metric("Irrigation", parcelle['irrigation_type'])
-                    st.metric("Date de semis", parcelle['date_semis'])
+                    st.metric("Irrigation", champs['irrigation_type'])
+                    st.metric("Date de semis", champs['date_semis'])
+                    st.metric("Besoins estimés", f"{champs['besoins_eau_estimés']} L/m²")
+                    if champs['jours_floraison'] > 0:
+                        st.metric("Jours floraison", f"{champs['jours_floraison']} jours")
                 
-                with col3:
-                    st.metric("Besoins estimés", f"{parcelle['besoins_eau_estimés']} L/m²")
-                    if parcelle['jours_floraison'] > 0:
-                        st.metric("Jours floraison", f"{parcelle['jours_floraison']} jours")
-                    st.metric("Exposition", parcelle['exposition'])
-                
-                if st.button(f"🗑️ Supprimer {parcelle['nom']}", key=f"delete_{i}"):
-                    st.session_state.farmer_config["parcelles"].pop(i)
-                    st.success(f"Parcelle '{parcelle['nom']}' supprimée")
+                if st.button(f"🗑️ Supprimer {champs['nom']}", key=f"delete_{i}"):
+                    st.session_state.farmer_config["champs"].pop(i)
+                    st.success(f"Champs '{champs['nom']}' supprimé")
                     st.rerun()
         
         # Résumé de l'exploitation
         st.markdown("---")
         st.markdown("### 📈 Résumé de Votre Exploitation")
         
-        total_superficie = sum(p['superficie'] for p in st.session_state.farmer_config["parcelles"])
+        total_superficie = sum(c['superficie'] for c in st.session_state.farmer_config["champs"])
         cultures_count = {}
-        for p in st.session_state.farmer_config["parcelles"]:
-            cultures_count[p['culture']] = cultures_count.get(p['culture'], 0) + p['superficie']
+        for c in st.session_state.farmer_config["champs"]:
+            cultures_count[c['culture']] = cultures_count.get(c['culture'], 0) + c['superficie']
         
         col1, col2, col3, col4 = st.columns(4)
         
@@ -423,13 +393,13 @@ def show_farmer_config_page():
             st.metric("📏 Superficie Totale", f"{total_superficie:.1f} ha")
         
         with col2:
-            st.metric("🌾 Nombre de Parcelles", len(st.session_state.farmer_config["parcelles"]))
+            st.metric("🌾 Nombre de Champs", len(st.session_state.farmer_config["champs"]))
         
         with col3:
             st.metric("🌱 Types de Cultures", len(cultures_count))
         
         with col4:
-            besoins_totaux = sum(p['besoins_eau_estimés'] * p['superficie'] * 10000 for p in st.session_state.farmer_config["parcelles"])
+            besoins_totaux = sum(c['besoins_eau_estimés'] * c['superficie'] * 10000 for c in st.session_state.farmer_config["champs"])
             st.metric("💧 Besoins Estimés", f"{besoins_totaux/1000:.0f} m³")
         
         # Graphique répartition des cultures
@@ -457,7 +427,7 @@ def show_farmer_config_page():
         
         # Image d'illustration
         st.image("https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?w=800&h=400&fit=crop&q=80", 
-                caption="Configurez vos parcelles pour des recommandations personnalisées")
+                caption="Configurez vos champs pour des recommandations personnalisées")
 
 def show_home_page():
     """Page d'accueil"""
@@ -469,12 +439,12 @@ def show_home_page():
         
         # Image d'illustration
         st.image("https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=800&h=300&fit=crop&q=80", 
-                caption="Bienvenue sur AgriBlue WaterFlow - Configurez d'abord vos parcelles")
+                caption="Bienvenue sur AgriBlue WaterFlow - Configurez d'abord vos champs")
         return
     
     # Récupérer les données de configuration
     config = st.session_state.farmer_config
-    parcelles = config.get("parcelles", [])
+    champs = config.get("champs", [])
     nom_agriculteur = config.get("agriculteur_nom", "Agriculteur")
     nom_exploitation = config.get("exploitation_nom", "Votre exploitation")
     
@@ -484,22 +454,22 @@ def show_home_page():
         <h1>🌱 Bonjour {nom_agriculteur} !</h1>
         <p>Tableau de bord de {nom_exploitation}</p>
         <p style="font-size: 0.9em; opacity: 0.9;">
-            {len(parcelles)} parcelle(s) • {sum(p['superficie'] for p in parcelles):.1f} hectares
+            {len(champs)} champs • {sum(c['superficie'] for c in champs):.1f} hectares
         </p>
     </div>
     """, unsafe_allow_html=True)
     
     # Métriques principales basées sur les vraies données
-    total_superficie = sum(p['superficie'] for p in parcelles)
-    besoins_totaux = sum(p['besoins_eau_estimés'] * p['superficie'] * 10000 for p in parcelles) / 1000  # en m³
+    total_superficie = sum(c['superficie'] for c in champs)
+    besoins_totaux = sum(c['besoins_eau_estimés'] * c['superficie'] * 10000 for c in champs) / 1000  # en m³
     
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
         st.markdown(f"""
         <div class="metric-card">
-            <h3>🌱 Parcelles</h3>
-            <h2>{len(parcelles)}</h2>
+            <h3>🌱 Champs</h3>
+            <h2>{len(champs)}</h2>
             <p>Surveillées</p>
         </div>
         """, unsafe_allow_html=True)
@@ -533,20 +503,20 @@ def show_home_page():
     
     st.markdown("---")
     
-    # État des parcelles
-    st.markdown("## 🌾 État de Vos Parcelles")
+    # État des champs
+    st.markdown("## 🌾 État de Vos Champs")
     
-    for parcelle in parcelles:
-        with st.expander(f"📍 {parcelle['nom']} - {parcelle['culture']}", expanded=False):
+    for champ in champs:
+        with st.expander(f"📍 {champ['nom']} - {champ['culture']}", expanded=False):
             col1, col2, col3 = st.columns(3)
             
             with col1:
-                st.metric("Superficie", f"{parcelle['superficie']} ha")
-                st.metric("Stade actuel", parcelle['stade'])
+                st.metric("Superficie", f"{champ['superficie']} ha")
+                st.metric("Stade actuel", champ['stade'])
                 
             with col2:
-                st.metric("Type de sol", parcelle['type_sol'])
-                besoin = parcelle['besoins_eau_estimés']
+                st.metric("Type de sol", champ['type_sol'])
+                besoin = champ['besoins_eau_estimés']
                 if besoin > 40:
                     st.metric("Besoin en eau", f"{besoin} L/m²", delta="Élevé", delta_color="normal")
                 elif besoin > 25:
@@ -555,10 +525,10 @@ def show_home_page():
                     st.metric("Besoin en eau", f"{besoin} L/m²", delta="Faible", delta_color="inverse")
                     
             with col3:
-                st.metric("Irrigation", parcelle['irrigation_type'])
+                st.metric("Irrigation", champ['irrigation_type'])
                 
                 # Calcul des jours depuis semis
-                date_semis = datetime.strptime(parcelle['date_semis'], "%Y-%m-%d")
+                date_semis = datetime.strptime(champ['date_semis'], "%Y-%m-%d")
                 jours_depuis_semis = (datetime.now() - date_semis).days
                 st.metric("Jours depuis semis", f"{jours_depuis_semis} jours")
     
@@ -572,7 +542,7 @@ def show_home_page():
         st.markdown("""
         <div class="feature-card">
             <h3>🛰️ Analyse Satellite</h3>
-            <p>Surveillance en temps réel de vos parcelles grâce aux données satellite Copernicus. 
+            <p>Surveillance en temps réel de vos champs grâce aux données satellite Copernicus. 
             Détection automatique du stress hydrique et des anomalies.</p>
         </div>
         """, unsafe_allow_html=True)
@@ -598,7 +568,7 @@ def show_home_page():
         st.markdown("""
         <div class="feature-card">
             <h3>💧 Recommandations</h3>
-            <p>Conseils personnalisés d'irrigation basés sur l'analyse de vos parcelles, 
+            <p>Conseils personnalisés d'irrigation basés sur l'analyse de vos champs, 
             la météo et les prédictions IA.</p>
         </div>
         """, unsafe_allow_html=True)
@@ -645,7 +615,7 @@ def show_home_page():
 
 def show_satellite_page():
     """Page des données satellite"""
-    st.markdown("## 🛰️ Données Satellite - Analyse de Vos Parcelles")
+    st.markdown("## 🛰️ Données Satellite - Analyse de Vos Champs")
     
     # Sélection de la parcelle
     col1, col2 = st.columns([1, 2])
@@ -665,7 +635,7 @@ def show_satellite_page():
             st.success("✅ Analyse terminée!")
     
     with col2:
-        st.markdown("### 🗺️ Carte de la Parcelle")
+        st.markdown("### 🗺️ Carte du Champs")
         # Image satellite réaliste
         st.image("https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=600&h=400&fit=crop&q=80", 
                 caption="Vue satellite de la parcelle sélectionnée - Analyse NDVI en temps réel")
@@ -937,128 +907,134 @@ def generate_ai_response(prompt):
         return responses["default"]
 
 def show_dashboard_page():
-    """Tableau de bord principal"""
-    st.markdown("## 📊 Tableau de Bord - Vue d'Ensemble")
+    """Tableau de bord principal avec onglets"""
+    st.markdown("## 📊 Tableau de Bord")
     
-    # KPIs principaux
-    col1, col2, col3 = st.columns(3)
+    # Onglets pour organiser le contenu
+    tab1, tab2 = st.tabs(["📊 Vue d'Ensemble", "📈 Historique & Suivi"])
     
-    with col1:
-        st.metric("💧 Consommation Totale", "1,250 L", "-15%")
-        st.metric("💰 Coûts du Mois", "375 €", "-12%")
-    
-    with col2:
-        st.metric("🌱 Parcelles Actives", "12", "+2")
-        st.metric("📈 Rendement Moyen", "95%", "+8%")
-    
-    with col3:
-        st.metric("⚠️ Alertes", "3", "-2")
-        st.metric("🎯 Efficacité IA", "98%", "+1%")
-    
-    # Graphiques de suivi
-    st.markdown("---")
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown("### 📈 Évolution de la Consommation")
+    with tab1:
+        st.markdown("### Vue d'Ensemble - Temps Réel")
         
-        # Données de consommation
-        dates = pd.date_range(start="2025-09-01", end="2025-10-01", freq='D')
-        consommation = [350 + i*2 + (i%7)*50 for i in range(len(dates))]
+        # KPIs principaux
+        col1, col2, col3 = st.columns(3)
         
-        fig = px.line(
-            x=dates, 
-            y=consommation,
-            title="Consommation d'eau quotidienne (L)",
-            color_discrete_sequence=["#4CAF50"]
-        )
+        with col1:
+            st.metric("💧 Consommation Totale", "1,250 L", "-15%")
+            st.metric("💰 Coûts du Mois", "375 €", "-12%")
         
-        st.plotly_chart(fig, use_container_width=True)
+        with col2:
+            st.metric("🌱 Champs Actifs", "12", "+2")
+            st.metric("📈 Rendement Moyen", "95%", "+8%")
+        
+        with col3:
+            st.metric("⚠️ Alertes", "3", "-2")
+            st.metric("🎯 Efficacité IA", "98%", "+1%")
+        
+        # Graphiques de suivi
+        st.markdown("---")
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("#### 📈 Évolution de la Consommation")
+            
+            # Données de consommation
+            dates = pd.date_range(start="2025-09-01", end="2025-10-01", freq='D')
+            consommation = [350 + i*2 + (i%7)*50 for i in range(len(dates))]
+            
+            fig = px.line(
+                x=dates, 
+                y=consommation,
+                title="Consommation d'eau quotidienne (L)",
+                color_discrete_sequence=["#4CAF50"]
+            )
+            
+            st.plotly_chart(fig, use_container_width=True)
+        
+        with col2:
+            st.markdown("#### 🎯 Répartition par Culture")
+            
+            cultures_data = {
+                "Culture": ["Blé", "Maïs", "Tournesol", "Colza"],
+                "Consommation": [35, 30, 20, 15]
+            }
+            
+            fig = px.pie(
+                cultures_data,
+                values="Consommation",
+                names="Culture",
+                color_discrete_sequence=["#4CAF50", "#2196F3", "#81C784", "#64B5F6"]
+            )
+            
+            st.plotly_chart(fig, use_container_width=True)
     
-    with col2:
-        st.markdown("### 🎯 Répartition par Culture")
+    with tab2:
+        st.markdown("### Historique & Suivi des Performances")
         
-        cultures_data = {
-            "Culture": ["Blé", "Maïs", "Tournesol", "Colza"],
-            "Consommation": [35, 30, 20, 15]
-        }
+        # Filtres
+        col1, col2, col3 = st.columns(3)
         
-        fig = px.pie(
-            cultures_data,
-            values="Consommation",
-            names="Culture",
-            color_discrete_sequence=["#4CAF50", "#2196F3", "#81C784", "#64B5F6"]
-        )
+        with col1:
+            date_debut = st.date_input("Date de début", datetime.now() - timedelta(days=30))
+        with col2:
+            date_fin = st.date_input("Date de fin", datetime.now())
+        with col3:
+            champs_filter = st.selectbox("Filtrer par champs", ["Tous", "A12", "B05", "C03"])
         
-        st.plotly_chart(fig, use_container_width=True)
+        # Tableau d'historique
+        st.markdown("#### 📋 Historique des Irrigations")
+        
+        historique_data = [
+            {"Date": "2025-10-01", "Champs": "A12", "Quantité (L)": 250, "Efficacité": "98%", "Économie": "25L"},
+            {"Date": "2025-09-30", "Champs": "B05", "Quantité (L)": 180, "Efficacité": "95%", "Économie": "18L"},
+            {"Date": "2025-09-29", "Champs": "C03", "Quantité (L)": 120, "Efficacité": "97%", "Économie": "12L"},
+            {"Date": "2025-09-28", "Champs": "A12", "Quantité (L)": 230, "Efficacité": "96%", "Économie": "23L"}
+        ]
+        
+        df_historique = pd.DataFrame(historique_data)
+        st.dataframe(df_historique, use_container_width=True)
+        
+        # Analyses de performance
+        st.markdown("---")
+        st.markdown("#### 📊 Analyses de Performance")
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("##### 💧 Évolution des Économies")
+            
+            # Graphique des économies
+            dates_eco = pd.date_range(start="2025-09-01", periods=30, freq='D')
+            economies = [10 + i*0.5 + (i%5)*3 for i in range(30)]
+            
+            fig = px.area(
+                x=dates_eco,
+                y=economies,
+                title="Économies d'eau quotidiennes (L)",
+                color_discrete_sequence=["#4CAF50"]
+            )
+            
+            st.plotly_chart(fig, use_container_width=True)
+        
+        with col2:
+            st.markdown("##### 🎯 Précision des Prédictions")
+            
+            # Graphique de précision
+            precision_data = {
+                "Semaine": ["S1", "S2", "S3", "S4"],
+                "Précision (%)": [92, 95, 97, 98]
+            }
+            
+            fig = px.bar(
+                precision_data,
+                x="Semaine",
+                y="Précision (%)",
+                color_discrete_sequence=["#2196F3"]
+            )
+            
+            st.plotly_chart(fig, use_container_width=True)
 
-def show_history_page():
-    """Page d'historique et suivi"""
-    st.markdown("## 📈 Historique & Suivi des Performances")
-    
-    # Filtres
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        date_debut = st.date_input("Date de début", datetime.now() - timedelta(days=30))
-    with col2:
-        date_fin = st.date_input("Date de fin", datetime.now())
-    with col3:
-        parcelle_filter = st.selectbox("Filtrer par parcelle", ["Toutes", "A12", "B05", "C03"])
-    
-    # Tableau d'historique
-    st.markdown("### 📋 Historique des Irrigations")
-    
-    historique_data = [
-        {"Date": "2025-10-01", "Parcelle": "A12", "Quantité (L)": 250, "Efficacité": "98%", "Économie": "25L"},
-        {"Date": "2025-09-30", "Parcelle": "B05", "Quantité (L)": 180, "Efficacité": "95%", "Économie": "18L"},
-        {"Date": "2025-09-29", "Parcelle": "C03", "Quantité (L)": 120, "Efficacité": "97%", "Économie": "12L"},
-        {"Date": "2025-09-28", "Parcelle": "A12", "Quantité (L)": 230, "Efficacité": "96%", "Économie": "23L"}
-    ]
-    
-    df_historique = pd.DataFrame(historique_data)
-    st.dataframe(df_historique, use_container_width=True)
-    
-    # Analyses de performance
-    st.markdown("---")
-    st.markdown("### 📊 Analyses de Performance")
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown("#### 💧 Évolution des Économies")
-        
-        # Graphique des économies
-        dates_eco = pd.date_range(start="2025-09-01", periods=30, freq='D')
-        economies = [10 + i*0.5 + (i%5)*3 for i in range(30)]
-        
-        fig = px.area(
-            x=dates_eco,
-            y=economies,
-            title="Économies d'eau quotidiennes (L)",
-            color_discrete_sequence=["#4CAF50"]
-        )
-        
-        st.plotly_chart(fig, use_container_width=True)
-    
-    with col2:
-        st.markdown("#### 🎯 Précision des Prédictions")
-        
-        # Graphique de précision
-        precision_data = {
-            "Semaine": ["S1", "S2", "S3", "S4"],
-            "Précision (%)": [92, 95, 97, 98]
-        }
-        
-        fig = px.bar(
-            precision_data,
-            x="Semaine",
-            y="Précision (%)",
-            color_discrete_sequence=["#2196F3"]
-        )
-        
-        st.plotly_chart(fig, use_container_width=True)
 
 if __name__ == "__main__":
     main()

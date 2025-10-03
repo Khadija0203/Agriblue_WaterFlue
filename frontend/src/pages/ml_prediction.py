@@ -1,6 +1,6 @@
 """
-🤖 Page Prédiction ML - AgriBlue WaterFlow
-Interface pour les prédictions d'irrigation basées sur l'IA
+🌍 Page Données Environnementales - AgriBlue WaterFlow
+Interface simplifiée pour la surveillance des conditions agricoles
 """
 
 import streamlit as st
@@ -13,280 +13,161 @@ import os
 
 # Ajouter les services au path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'services'))
-from api_services import get_api_service, get_predictive_service, display_service_status
+from api_services import get_api_service
+
 
 def render_ml_prediction_page():
-    """Rendu de la page de prédiction ML"""
+    """Page simplifiée des données environnementales"""
     
-    st.title("🤖 Prédiction ML d'Irrigation")
+    st.title("🌍 Données Environnementales")
+    st.markdown("*Surveillance temps réel des conditions agricoles de Poitiers*")
     st.markdown("---")
     
-    # Affichage du statut des services
-    display_service_status()
-    
-    # Services
+    # Service API
     api_service = get_api_service()
-    predictive_service = get_predictive_service()
     
-    # Colonnes principales
-    col1, col2 = st.columns([1, 1])
+    # Contrôles simples
+    col1, col2 = st.columns([3, 1])
     
     with col1:
-        st.markdown("### 🌱 Paramètres de Culture")
-        
-        # Paramètres de culture
-        culture = st.selectbox(
-            "Type de culture",
-            ["maïs", "tomate"],
-            help="Sélectionnez le type de culture à analyser"
-        )
-        
-        stade = st.selectbox(
-            "Stade phénologique",
-            ["croissance", "floraison", "nouaison", "maturation", "récolte"],
-            index=1,  # Par défaut : floraison
-            help="Stade de développement actuel de la culture"
-        )
-        
-        jours_plantation = st.slider(
-            "Jours depuis plantation",
-            min_value=1,
-            max_value=200,
-            value=75,
-            help="Nombre de jours écoulés depuis la plantation"
-        )
-        
-        st.markdown("### 🌡️ Conditions Météorologiques")
-        
-        temperature = st.slider(
-            "Température moyenne (°C)",
-            min_value=-10.0,
-            max_value=50.0,
-            value=28.5,
-            step=0.5,
-            help="Température moyenne sur les derniers jours"
-        )
-        
-        humidite_air = st.slider(
-            "Humidité de l'air (%)",
-            min_value=10.0,
-            max_value=100.0,
-            value=55.0,
-            step=1.0,
-            help="Humidité relative de l'air"
-        )
-        
-        pluie_7j = st.slider(
-            "Précipitations 7 derniers jours (mm)",
-            min_value=0.0,
-            max_value=200.0,
-            value=8.0,
-            step=1.0,
-            help="Cumul de pluie sur les 7 derniers jours"
-        )
-        
+        st.markdown("📍 **Localisation :** Poitiers")
+    
     with col2:
-        st.markdown("### 🏞️ Conditions du Sol")
+        if st.button("🔄 Actualiser"):
+            st.rerun()
+    
+    # Récupération des données temps réel
+    try:
+        with st.spinner("📡 Récupération des données..."):
+            latest_data = api_service.get_latest_environmental_data("Poitiers")
+            summary_data = api_service.get_environmental_summary("Poitiers")
         
-        humidite_sol = st.slider(
-            "Humidité du sol (%)",
-            min_value=5.0,
-            max_value=100.0,
-            value=32.0,
-            step=1.0,
-            help="Pourcentage d'humidité dans le sol"
-        )
+        if latest_data.get("error") or summary_data.get("error"):
+            st.error("❌ Données temps réel indisponibles")
+            st.info("Vérifiez que l'API Gateway et les services backend sont démarrés.")
+            return
         
-        type_sol = st.selectbox(
-            "Type de sol",
-            ["argileux", "limoneux", "sableux"],
-            index=1,  # Par défaut : limoneux
-            help="Type de sol de la parcelle"
-        )
-        
-        st.markdown("### ⚙️ Paramètres Avancés")
-        
-        show_advanced = st.checkbox("Afficher paramètres avancés")
-        
-        if show_advanced:
-            jour_annee = st.slider(
-                "Jour de l'année",
-                min_value=1,
-                max_value=365,
-                value=180,
-                help="Jour de l'année (1-365)"
-            )
-            
-            vent = st.slider(
-                "Vitesse du vent (m/s)",
-                min_value=0.0,
-                max_value=20.0,
-                value=2.5,
-                step=0.1,
-                help="Vitesse moyenne du vent"
-            )
-            
-            pression = st.slider(
-                "Pression atmosphérique (hPa)",
-                min_value=950.0,
-                max_value=1050.0,
-                value=1013.0,
-                step=1.0,
-                help="Pression atmosphérique"
-            )
+        # Affichage principal
+        if latest_data.get("status") == "success":
+            _display_environmental_data(latest_data["data"], summary_data.get("summary", {}))
         else:
-            jour_annee = 180
-            vent = 2.5
-            pression = 1013.0
-    
-    # Boutons d'action
-    st.markdown("---")
-    col_btn1, col_btn2, col_btn3 = st.columns([1, 1, 1])
-    
-    with col_btn1:
-        predict_button = st.button("🚀 Prédire Irrigation", type="primary", use_container_width=True)
-    
-    with col_btn2:
-        test_sample_button = st.button("🧪 Test avec Échantillon", use_container_width=True)
-    
-    with col_btn3:
-        if st.button("📊 Statut Modèle", use_container_width=True):
-            with st.spinner("Vérification du modèle..."):
-                model_status = predictive_service.get_model_status()
-                if "error" not in model_status:
-                    st.success("✅ Modèle ML opérationnel")
-                    st.json(model_status)
-                else:
-                    st.error("❌ Problème avec le modèle ML")
-                    st.error(model_status["error"])
-    
-    # Prédiction personnalisée
-    if predict_button:
-        with st.spinner("🤖 Calcul de la prédiction ML..."):
-            prediction_data = {
-                "culture": culture,
-                "stade": stade,
-                "jours_plantation": jours_plantation,
-                "temperature": temperature,
-                "humidite_air": humidite_air,
-                "pluie_7j": pluie_7j,
-                "humidite_sol": humidite_sol,
-                "type_sol": type_sol,
-                "jour_annee": jour_annee,
-                "vent": vent,
-                "pression": pression
-            }
+            st.warning("⚠️ Impossible de récupérer les données")
             
-            # Appel via API Gateway
-            result = api_service.predict_irrigation(**prediction_data)
-            
-            if "error" not in result and result.get("success"):
-                display_prediction_results(result, prediction_data)
-            else:
-                st.error("❌ Erreur lors de la prédiction")
-                st.error(result.get("message", "Erreur inconnue"))
-    
-    # Test avec échantillon
-    if test_sample_button:
-        with st.spinner("🧪 Test avec données échantillon..."):
-            result = api_service.test_predictive_ai()
-            
-            if "error" not in result and result.get("success"):
-                display_prediction_results(result, result.get("data_sent", {}))
-            else:
-                st.error("❌ Erreur lors du test")
-                st.error(result.get("message", "Erreur inconnue"))
+    except Exception as e:
+        st.error(f"❌ Erreur de connexion : {str(e)}")
+        st.info("Vérifiez la connexion à l'API Gateway (port 8000)")
 
 
-def display_prediction_results(result: dict, input_data: dict):
-    """Affiche les résultats de prédiction de manière attractive"""
+def _display_environmental_data(data, summary):
+    """Affichage des données environnementales"""
     
-    st.markdown("---")
-    st.markdown("## 📊 Résultats de la Prédiction")
-    
-    # Extraction des données
-    ai_response = result.get("ai_response", {})
-    irrigation_mm = ai_response.get("irrigation_mm", 0)
-    confidence = ai_response.get("confidence", 0)
-    interpretation = ai_response.get("interpretation", "")
-    model_version = ai_response.get("model_version", "N/A")
+    # Extraction des données depuis la vraie structure
+    weather = data.get("weather", {})
+    conditions = summary.get("conditions", {})
     
     # Métriques principales
+    st.markdown("## 📊 Conditions Actuelles")
+    
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
+        temp = weather.get("temperature", conditions.get("temperature", 0))
+        feels_like = weather.get("feels_like", temp)
+        delta_temp = feels_like - temp if temp > 0 else None
         st.metric(
-            label="💧 Besoin en Eau",
-            value=f"{irrigation_mm:.1f} mm/jour",
-            help="Quantité d'eau recommandée par jour"
+            label="🌡️ Température",
+            value=f"{temp:.1f}°C",
+            delta=f"Ressenti: {feels_like:.1f}°C" if delta_temp else None,
+            help="Température actuelle et ressentie"
         )
     
     with col2:
-        confidence_pct = confidence * 100
-        color = "normal"
-        if confidence_pct >= 80:
-            color = "normal"
-        elif confidence_pct >= 60:
-            color = "off"
+        soil_moisture = conditions.get("soil_moisture", 0) * 100 if conditions.get("soil_moisture") else 0
+        # Interprétation pour l'agriculteur
+        if soil_moisture > 70:
+            soil_status = "💧 Très humide"
+        elif soil_moisture > 40:
+            soil_status = "🌱 Correct"
+        elif soil_moisture > 20:
+            soil_status = "⚠️ Sec"
         else:
-            color = "inverse"
+            soil_status = "🚨 Très sec"
             
         st.metric(
-            label="🎯 Confiance",
-            value=f"{confidence_pct:.0f}%",
-            help="Niveau de confiance du modèle ML"
+            label="💧 Humidité Sol",
+            value=f"{soil_moisture:.0f}%",
+            delta=soil_status,
+            help="Niveau d'humidité dans le sol"
         )
     
     with col3:
+        # Chercher les précipitations dans différents endroits
+        rain = data.get("precipitation_7d", 
+                       weather.get("precipitation_7d", 
+                                  conditions.get("precipitation_7d", 0)))
+        
+        # Interprétation pour l'agriculteur
+        if rain > 30:
+            rain_status = "☔ Pluies abondantes"
+        elif rain > 10:
+            rain_status = "🌦️ Pluies modérées"
+        elif rain > 0:
+            rain_status = "🌧️ Légères pluies"
+        else:
+            rain_status = "☀️ Pas de pluie"
+            
         st.metric(
-            label="🌡️ Température",
-            value=f"{input_data.get('temperature', 0):.1f}°C",
-            help="Température utilisée pour la prédiction"
+            label="🌧️ Pluie 7j",
+            value=f"{rain:.1f} mm",
+            delta=rain_status,
+            help="Cumul de pluie sur 7 jours"
         )
     
     with col4:
+        score = summary.get("irrigation_score", 0)
+        
+        # Conseil d'irrigation pour l'agriculteur
+        if score >= 80:
+            irrigation_advice = "🚨 Urgent"
+            advice_color = "red"
+        elif score >= 60:
+            irrigation_advice = "⏰ Bientôt"
+            advice_color = "orange"
+        elif score >= 40:
+            irrigation_advice = "📅 À surveiller"
+            advice_color = "yellow"
+        else:
+            irrigation_advice = "✅ Pas besoin"
+            advice_color = "green"
+            
         st.metric(
-            label="💧 Humidité Sol",
-            value=f"{input_data.get('humidite_sol', 0):.0f}%",
-            help="Humidité du sol utilisée"
+            label="🎯 Besoin d'Irrigation",
+            value=f"{score}/100",
+            delta=irrigation_advice,
+            help="Urgence d'irrigation calculée par l'IA"
         )
     
-    # Interprétation
-    st.markdown("### 🧠 Interprétation de l'IA")
+    # Recommandations
+    if summary.get("recommendations"):
+        st.markdown("## 💡 Recommandations")
+        for rec in summary["recommendations"]:
+            st.info(rec)
     
-    # Couleur selon le niveau d'irrigation
-    if irrigation_mm == 0:
-        alert_type = "success"
-        icon = "✅"
-    elif irrigation_mm <= 3:
-        alert_type = "info"
-        icon = "ℹ️"
-    elif irrigation_mm <= 6:
-        alert_type = "warning"
-        icon = "⚠️"
-    else:
-        alert_type = "error"
-        icon = "🚨"
+    # Graphique des conditions
+    st.markdown("## 📈 Visualisation")
     
-    if alert_type == "success":
-        st.success(f"{icon} {interpretation}")
-    elif alert_type == "info":
-        st.info(f"{icon} {interpretation}")
-    elif alert_type == "warning":
-        st.warning(f"{icon} {interpretation}")
-    else:
-        st.error(f"{icon} {interpretation}")
+    # Graphique radar des conditions (avec vraies données)
+    categories = ['Température', 'Humidité Sol', 'Précipitations']
     
-    # Graphique de visualisation
-    st.markdown("### 📈 Visualisation")
+    # Récupération des vraies valeurs
+    temp_value = weather.get("temperature", conditions.get("temperature", 0))
+    soil_value = conditions.get("soil_moisture", 0) * 100 if conditions.get("soil_moisture") else 0
+    rain_value = data.get("precipitation_7d", weather.get("precipitation_7d", conditions.get("precipitation_7d", 0)))
     
-    # Données pour le graphique
-    categories = ['Température', 'Humidité Air', 'Humidité Sol', 'Pluie 7j']
     values = [
-        input_data.get('temperature', 0) / 50 * 100,  # Normalisation
-        input_data.get('humidite_air', 0),
-        input_data.get('humidite_sol', 0),
-        min(input_data.get('pluie_7j', 0) / 50 * 100, 100)  # Normalisation
+        min(temp_value / 40 * 100, 100),  # Normalisation température
+        soil_value,  # Déjà en pourcentage
+        min(rain_value / 50 * 100, 100)  # Normalisation pluie
     ]
     
     fig = go.Figure()
@@ -296,7 +177,7 @@ def display_prediction_results(result: dict, input_data: dict):
         theta=categories,
         fill='toself',
         name='Conditions Actuelles',
-        line_color='rgb(76, 175, 80)'
+        line_color='#2E86AB'
     ))
     
     fig.update_layout(
@@ -304,63 +185,68 @@ def display_prediction_results(result: dict, input_data: dict):
             radialaxis=dict(
                 visible=True,
                 range=[0, 100]
-            )),
+            )
+        ),
         showlegend=True,
-        title="Conditions Environnementales",
+        title="Conditions Environnementales Actuelles",
         height=400
     )
     
     st.plotly_chart(fig, use_container_width=True)
     
-    # Recommandations
-    st.markdown("### 💡 Recommandations")
-    
-    recommendations = generate_recommendations(irrigation_mm, input_data)
-    for rec in recommendations:
-        st.markdown(f"• {rec}")
-    
-    # Détails techniques
-    with st.expander("🔧 Détails Techniques"):
-        st.markdown(f"**Modèle ML :** Version {model_version}")
-        st.markdown(f"**Date de prédiction :** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-        st.markdown("**Données d'entrée :**")
-        st.json(input_data)
-
-
-def generate_recommendations(irrigation_mm: float, input_data: dict) -> list:
-    """Génère des recommandations basées sur la prédiction"""
-    
-    recommendations = []
-    
-    # Recommandations d'irrigation
-    if irrigation_mm == 0:
-        recommendations.append("Aucune irrigation nécessaire pour le moment")
-        recommendations.append("Surveiller l'évolution de l'humidité du sol")
-    elif irrigation_mm <= 3:
-        recommendations.append("Irrigation légère recommandée le matin")
-        recommendations.append("Vérifier l'humidité du sol avant arrosage")
-    elif irrigation_mm <= 6:
-        recommendations.append("Irrigation modérée nécessaire")
-        recommendations.append("Arroser par aspersion ou goutte-à-goutte")
-    else:
-        recommendations.append("Irrigation importante requise")
-        recommendations.append("Envisager plusieurs apports dans la journée")
-    
-    # Recommandations selon les conditions
-    temperature = input_data.get('temperature', 20)
-    humidite_sol = input_data.get('humidite_sol', 50) 
-    pluie_7j = input_data.get('pluie_7j', 0)
-    
-    if temperature > 30:
-        recommendations.append("Température élevée : privilégier l'irrigation tôt le matin")
-    
-    if humidite_sol < 25:
-        recommendations.append("Sol sec : augmenter la fréquence d'arrosage")
-    
-    if pluie_7j > 20:
-        recommendations.append("Pluies récentes : réduire l'irrigation si possible")
-    
-    return recommendations
+    # Informations complémentaires pour l'agriculteur
+    with st.expander("� Informations Détaillées"):
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("### 🌤️ Conditions Météo")
+            air_humidity = weather.get("air_humidity", conditions.get("air_humidity", 0))
+            wind_speed = weather.get("wind_speed", 0)
+            pressure = weather.get("pressure", 0)
+            cloudiness = weather.get("cloudiness", 0)
+            
+            st.write(f"**Humidité de l'air :** {air_humidity}%")
+            st.write(f"**Vitesse du vent :** {wind_speed:.1f} km/h")
+            st.write(f"**Pression atmosphérique :** {pressure} hPa")
+            st.write(f"**Couverture nuageuse :** {cloudiness}%")
+            
+            # État du ciel
+            weather_condition = conditions.get("weather", "ciel dégagé")
+            if weather_condition == "ciel":
+                weather_condition = "ciel dégagé"
+            st.write(f"**État du ciel :** {weather_condition}")
+        
+        with col2:
+            st.markdown("### 🚜 Conseils d'Action")
+            
+            # Recommandation d'irrigation
+            irrigation_allowed = summary.get("irrigation_allowed", True)
+            recommendation = summary.get("recommendation", "Pas de recommandation")
+            action = summary.get("action", "monitor")
+            
+            if irrigation_allowed:
+                st.success("✅ Irrigation autorisée")
+            else:
+                st.warning("⚠️ Irrigation déconseillée")
+                
+            st.info(f"**Recommandation :** {recommendation}")
+            
+            # Actions suggérées
+            if action == "irrigate_now":
+                st.error("🚨 **Action : Irriguer maintenant**")
+            elif action == "irrigate_soon":
+                st.warning("⏰ **Action : Prévoir irrigation sous 24h**")
+            elif action == "monitor":
+                st.info("📊 **Action : Continuer la surveillance**")
+            else:
+                st.success("✅ **Action : Aucune action nécessaire**")
+                
+            # Localisation
+            location = data.get("location", {})
+            if location:
+                st.markdown("### 📍 Localisation")
+                st.write(f"**Ville :** {location.get('city', 'Poitiers')}")
+                st.write(f"**Département :** {location.get('department', '86')}")
 
 
 if __name__ == "__main__":
