@@ -1,6 +1,6 @@
-# 🌱 AgriBlue WaterFlow - Instructions de Démarrage
+# AgriBlue WaterFlow - Instructions de Démarrage
 
-## 🚀 Comment lancer l'interface
+## Comment lancer l'interface
 
 ### Prérequis
 - Python 3.8 ou supérieur installé
@@ -29,7 +29,7 @@
    - Aller sur : http://localhost:8501
    - L'interface AgriBlue s'affiche automatiquement
 
-## 🎯 Utilisation
+## Utilisation
 
 1. **Configuration Agriculteur** (en premier)
    - Remplir nom et exploitation
@@ -64,4 +64,4 @@
 
 ---
 **Fichier principal : streamlit_app.py**
-**Développé pour AgriBlue WaterFlow 🌱**
+**Développé pour AgriBlue WaterFlow**

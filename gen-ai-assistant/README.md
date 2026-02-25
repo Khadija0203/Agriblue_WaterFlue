@@ -1,4 +1,4 @@
-# 💬 Gen AI Assistant Microservice
+# Gen AI Assistant Microservice
 
 Chatbot basé sur Mistral pour recommandations d'irrigation personnalisées.
 

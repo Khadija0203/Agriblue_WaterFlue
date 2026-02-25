@@ -1,6 +1,6 @@
-# ✅ Vérification de la Base de Données PostgreSQL
+# Vérification de la Base de Données PostgreSQL
 
-## 🎉 Pipeline Complet : SUCCÈS !
+## Pipeline Complet : SUCCÈS !
 
 Le test du pipeline a réussi avec **collection_status: "complete"** et **4/4 collecteurs** fonctionnels.
 
@@ -21,7 +21,7 @@ Le test du pipeline a réussi avec **collection_status: "complete"** et **4/4 co
 
 ---
 
-## 📊 Vérification des Données dans PostgreSQL
+## Vérification des Données dans PostgreSQL
 
 ### 1. Connexion à PostgreSQL
 
@@ -233,21 +233,21 @@ FROM regulation_data;
 
 ---
 
-## 🎯 Checklist de Validation Finale
+## Checklist de Validation Finale
 
 Vérifiez que :
 
-- [x] Test 1 : Health check réussi ✅
-- [x] Test 2 : Données météo récupérées ✅
-- [x] Test 3 : Type de sol récupéré ✅
-- [x] Test 4 : Humidité du sol récupérée ✅
-- [x] Test 5 : Réglementations récupérées ✅
-- [x] Test 6 : Pipeline complet avec `collection_status: "complete"` ✅
+- [x] Test 1 : Health check réussi
+- [x] Test 2 : Données météo récupérées
+- [x] Test 3 : Type de sol récupéré
+- [x] Test 4 : Humidité du sol récupérée
+- [x] Test 5 : Réglementations récupérées
+- [x] Test 6 : Pipeline complet avec `collection_status: "complete"`
 - [ ] Test 7 : Données persistées dans PostgreSQL (à vérifier maintenant)
 
 ---
 
-## 🚀 Prochaines Étapes
+## Prochaines Étapes
 
 Une fois la base de données vérifiée, vous êtes prêt pour :
 
@@ -278,13 +278,13 @@ Une fois la base de données vérifiée, vous êtes prêt pour :
 
 ---
 
-## 🎉 FÉLICITATIONS !
+## FÉLICITATIONS !
 
 Le **Data Collector Microservice** est **100% fonctionnel** avec :
-- ✅ 4 sources de données externes
-- ✅ Persistence PostgreSQL
-- ✅ Architecture Docker
-- ✅ API REST complète
-- ✅ Gestion d'erreurs robuste
+- 4 sources de données externes
+- Persistence PostgreSQL
+- Architecture Docker
+- API REST complète
+- Gestion d'erreurs robuste
 
-**Vous avez terminé les Phases 1 à 8 avec succès !** 🚀
+**Vous avez terminé les Phases 1 à 8 avec succès !**

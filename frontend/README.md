@@ -2,7 +2,7 @@
 
 Interface utilisateur interactive et simple pour la plateforme AgriBlue WaterFlow, développée avec Streamlit.
 
-## 🎨 Caractéristiques
+## Caractéristiques
 
 - **Design AgriBlue** : Couleurs vert et bleu avec CSS personnalisé
 - **Interface Simple** : Navigation intuitive et responsive
@@ -10,7 +10,7 @@ Interface utilisateur interactive et simple pour la plateforme AgriBlue WaterFlo
 - **Temps Réel** : Données actualisées depuis l'API Gateway
 - **Multi-Pages** : Organisation claire des fonctionnalités
 
-## 🚀 Démarrage Rapide
+## Démarrage Rapide
 
 ### Option 1: Avec Docker (Recommandé)
 
@@ -53,9 +53,9 @@ pip install -r requirements_streamlit.txt
 streamlit run streamlit_app.py
 ```
 
-## 📱 Pages Disponibles
+## Pages Disponibles
 
-### 🏠 **Accueil**
+### **Accueil**
 - Métriques principales (économies, parcelles, rendements)
 - Aperçu des fonctionnalités
 - Alertes et notifications en temps réel
@@ -70,27 +70,27 @@ streamlit run streamlit_app.py
 - Prévisions sur 7 jours
 - Graphiques interactifs température/précipitations
 
-### 💧 **Recommandations d'Irrigation**
+### **Recommandations d'Irrigation**
 - Plans d'irrigation personnalisés par parcelle
 - Quantités optimales et timing
 - Comparaisons d'économies
 
-### 🤖 **Assistant IA**
+### **Assistant IA**
 - Chatbot conversationnel
 - Questions en langage naturel
 - Réponses contextualisées sur l'irrigation
 
-### 📊 **Tableau de Bord**
+### **Tableau de Bord**
 - KPIs de performance
 - Graphiques de suivi
 - Vue d'ensemble de l'exploitation
 
-### 📈 **Historique & Suivi**
+### **Historique & Suivi**
 - Historique des irrigations
 - Analyses de performance
 - Évolution des économies
 
-## 🎨 Personnalisation
+## Personnalisation
 
 ### Couleurs AgriBlue
 - **Vert Principal** : `#4CAF50`
@@ -101,7 +101,7 @@ streamlit run streamlit_app.py
 ### Configuration Streamlit
 Le fichier `.streamlit/config.toml` contient les paramètres de thème et serveur.
 
-## 🔧 Technologies Utilisées
+## Technologies Utilisées
 
 - **Streamlit** 1.28.1 - Framework d'interface
 - **Plotly** 5.17.0 - Graphiques interactifs
@@ -109,7 +109,7 @@ Le fichier `.streamlit/config.toml` contient les paramètres de thème et serveu
 - **Requests** 2.31.0 - Communication API
 - **Pillow** 10.0.1 - Traitement d'images
 
-## 🌐 API Integration
+## API Integration
 
 L'interface communique avec l'API Gateway sur `http://localhost:8000/api/v1`
 
@@ -120,7 +120,7 @@ L'interface communique avec l'API Gateway sur `http://localhost:8000/api/v1`
 - `/satellite` - Données satellite
 - `/chat` - Assistant IA
 
-## 📊 Fonctionnalités Interactives
+## Fonctionnalités Interactives
 
 ### Graphiques Dynamiques
 - Graphiques en temps réel avec Plotly
@@ -137,13 +137,13 @@ L'interface communique avec l'API Gateway sur `http://localhost:8000/api/v1`
 - Historique des conversations
 - Réponses intelligentes basées sur les données
 
-## 🔒 Sécurité
+## Sécurité
 
 - Variables d'environnement pour configuration
 - Communication sécurisée avec l'API Gateway
 - Validation des entrées utilisateur
 
-## 🐛 Dépannage
+## Dépannage
 
 ### L'interface ne se lance pas
 1. Vérifier que Python 3.8+ est installé
@@ -173,7 +173,7 @@ Modifier la section CSS dans `streamlit_app.py` pour ajuster les styles.
 ### Ajouter des graphiques
 Utiliser Plotly Express ou Plotly Graph Objects pour créer des visualisations interactives.
 
-## 🤝 Contribution
+## Contribution
 
 1. Fork le projet
 2. Créer une branche pour votre fonctionnalité

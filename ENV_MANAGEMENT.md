@@ -1,6 +1,6 @@
-# 🔐 Gestion des Fichiers .env
+# Gestion des Fichiers .env
 
-## 📂 Structure des Fichiers .env
+## Structure des Fichiers .env
 
 ```
 Agriblue_WaterFlue/
@@ -11,7 +11,7 @@ Agriblue_WaterFlue/
 
 ---
 
-## 🎯 Rôles et Différences
+## Rôles et Différences
 
 ### 1. `.env` à la RACINE (Docker Compose)
 
@@ -99,7 +99,7 @@ class Settings(BaseSettings):
 
 ---
 
-## 🔄 Comment Synchroniser ?
+## Comment Synchroniser ?
 
 ### Méthode 1 : Manuelle (Recommandée)
 
@@ -134,7 +134,7 @@ Créer un script pour copier les clés communes :
 
 ---
 
-## 🎯 Workflow selon le Mode
+## Workflow selon le Mode
 
 ### Mode DOCKER (Production-like)
 
@@ -151,9 +151,9 @@ curl http://localhost:8001/health
 ```
 
 **Dans ce mode** :
-- ✅ Utilise `.env` racine
-- ❌ N'utilise PAS `data-collector/.env`
-- 🔧 DATABASE_URL pointe vers `postgres:5432` (nom du service Docker)
+- Utilise `.env` racine
+- N'utilise PAS `data-collector/.env`
+- DATABASE_URL pointe vers `postgres:5432` (nom du service Docker)
 
 ---
 
@@ -175,8 +175,8 @@ curl http://localhost:8000/health
 ```
 
 **Dans ce mode** :
-- ❌ N'utilise PAS `.env` racine
-- ✅ Utilise `data-collector/.env`
+- N'utilise PAS `.env` racine
+- Utilise `data-collector/.env`
 - 🔧 DATABASE_URL pointe vers `localhost:5432` (PostgreSQL local/Docker)
 
 ---

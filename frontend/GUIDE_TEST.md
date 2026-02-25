@@ -1,23 +1,23 @@
-# 🌱 AgriBlue WaterFlow - Guide de Test de l'Interface
+# AgriBlue WaterFlow - Guide de Test de l'Interface
 
-## 🎯 Nouvelle Fonctionnalité : Configuration Agriculteur
+## Nouvelle Fonctionnalité : Configuration Agriculteur
 
 Nous avons ajouté une page de configuration complète pour l'agriculteur ! Voici comment la tester :
 
-### 📝 **Étapes de Test**
+### **Étapes de Test**
 
 1. **Accéder à l'interface**
    - Ouvrez http://localhost:8501 dans votre navigateur
    - L'interface AgriBlue avec couleurs vert et bleu s'affiche
 
 2. **Configuration Agriculteur (Nouvelle Page !)**
-   - Dans le menu de gauche, sélectionnez "👨‍🌾 Configuration Agriculteur"
+   - Dans le menu de gauche, sélectionnez "Configuration Agriculteur"
    - Remplissez vos informations :
      - Nom de l'agriculteur : Ex: "Jean Dupont"
      - Nom de l'exploitation : Ex: "Ferme des Champs Verts"
 
 3. **Ajouter des Parcelles**
-   - Cliquez sur "➕ Ajouter une nouvelle parcelle"
+   - Cliquez sur "Ajouter une nouvelle parcelle"
    - Configurez une parcelle :
      - **Nom** : Ex: "Parcelle A12"
      - **Culture** : Choisir parmi Maïs, Tomate, Blé, Tournesol
@@ -70,11 +70,11 @@ Nous avons ajouté une page de configuration complète pour l'agriculteur ! Voic
    - Possibilité de supprimer/modifier les parcelles
 
 6. **Tester les Autres Pages**
-   - **🏠 Accueil** : Maintenant personnalisé avec vos vraies données !
-   - **💧 Recommandations** : Calculs basés sur vos parcelles réelles
+   - **Accueil** : Maintenant personnalisé avec vos vraies données !
+   - **Recommandations** : Calculs basés sur vos parcelles réelles
    - Les autres pages gardent leurs fonctionnalités
 
-### 🎨 **Fonctionnalités Visuelles**
+### **Fonctionnalités Visuelles**
 
 - **Couleurs AgriBlue** : Vert (#4CAF50) et Bleu (#2196F3)
 - **Interface intuitive** : Formulaires simples et clairs
@@ -82,7 +82,7 @@ Nous avons ajouté une page de configuration complète pour l'agriculteur ! Voic
 - **Graphiques interactifs** : Plotly pour les visualisations
 - **Données persistantes** : Configuration sauvegardée dans la session
 
-### 🧪 **Scénarios de Test**
+### **Scénarios de Test**
 
 **Scénario 1 : Exploitation mixte**
 - Ajoutez 3-4 parcelles avec différentes cultures
@@ -99,21 +99,21 @@ Nous avons ajouté une page de configuration complète pour l'agriculteur ! Voic
 - Parcelles en floraison
 - Suivez les recommandations jour par jour
 
-### 🔧 **Debug et Vérification**
+### **Debug et Vérification**
 
-- Cochez "🔧 Afficher les données JSON (debug)" pour voir les données stockées
+- Cochez "Afficher les données JSON (debug)" pour voir les données stockées
 - Les calculs sont transparents et expliqués
 - Interface responsive sur mobile et desktop
 
-### 📊 **Indicateurs à Observer**
+### **Indicateurs à Observer**
 
 - **Besoins en eau** : Varient selon culture et stade
-- **Urgence** : Code couleur 🔴🟡🟢
+- **Urgence** : Code couleur (rouge/orange/vert)
 - **Économies** : Calculées en temps réel
 - **Personnalisation** : Recommandations adaptées à chaque parcelle
 
 ---
 
-**Interface prête pour démonstration ! 🌱✨**
+**Interface prête pour démonstration !**
 
 L'interface est maintenant complètement fonctionnelle avec des données réalistes et personnalisées selon votre configuration agricole.

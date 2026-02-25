@@ -1,8 +1,8 @@
-# 🌱 AgriBlue WaterFlue - Irrigation Intelligente
+# AgriBlue WaterFlue - Irrigation Intelligente
 
 Plateforme d'irrigation intelligente basée sur l'IA pour optimiser la consommation d'eau agricole.
 
-## 🏗️ Architecture
+## Architecture
 
 ### Microservices
 - **data-collector** (Port 8001) : Collecte des données satellite, météo et réglementaires
@@ -12,7 +12,7 @@ Plateforme d'irrigation intelligente basée sur l'IA pour optimiser la consommat
 - **frontend** (Port 3000) : Interface utilisateur (optionnel)
 - **postgres** (Port 5432) : Base de données centralisée
 
-## 🚀 Démarrage rapide
+## Démarrage rapide
 
 ### Prérequis
 - Docker & Docker Compose
@@ -48,14 +48,14 @@ docker-compose up -d
 docker-compose ps
 ```
 
-## 📚 Documentation API
+## Documentation API
 
 - **API Gateway** : http://localhost:8000/docs
 - **Data Collector** : http://localhost:8001/docs
 - **Predictive AI** : http://localhost:8002/docs
 - **Gen AI Assistant** : http://localhost:8003/docs
 
-## 🗄️ Structure du projet
+## Structure du projet
 
 ```
 project-root/
@@ -71,7 +71,7 @@ project-root/
 └── README.md
 ```
 
-## 🛠️ Développement
+## Développement
 
 ### Développer un microservice
 
@@ -89,20 +89,20 @@ uvicorn app.main:app --reload
 pytest tests/
 ```
 
-## 📊 Pipeline de données
+## Pipeline de données
 
 1. **Collecte** : AppliSat + OpenWeather + Crawl4AI → PostgreSQL
 2. **Prédiction** : LSTM lit PostgreSQL → Prévisions besoins en eau
 3. **Recommandations** : Mistral combine prédictions + règles → Conseils
 4. **Visualisation** : Frontend affiche données + chat
 
-## 🔒 Sécurité
+## Sécurité
 
 - Variables d'environnement pour secrets
 - Communication interne via Docker network
 - API Gateway pour authentification (à implémenter)
 
-## 📈 Monitoring
+## Monitoring
 
 ```bash
 # Logs temps réel
@@ -112,7 +112,7 @@ docker-compose logs -f
 docker-compose logs -f data-collector
 ```
 
-## 🤝 Contribution
+## Contribution
 
 1. Fork le projet
 2. Créer une branche (`git checkout -b feature/AmazingFeature`)
@@ -120,11 +120,11 @@ docker-compose logs -f data-collector
 4. Push (`git push origin feature/AmazingFeature`)
 5. Ouvrir une Pull Request
 
-## 📝 Licence
+## Licence
 
 À définir
 
-## 👥 Équipe
+## Équipe
 
 - **Collecte & Visualisation** : [Votre nom]
 - **IA Prédictive & Générative** : [Partenaire]

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-🧪 Test rapide des intégrations Frontend → API → Services AI
+Test rapide des intégrations Frontend → API → Services AI
 AgriBlue WaterFlue - Validation du pipeline complet
 """
 
@@ -11,11 +11,11 @@ from datetime import datetime
 def test_services():
     """Test de tous les services AgriBlue"""
     
-    print("🚀 Tests d'Intégration AgriBlue WaterFlue")
+    print("Tests d'Intégration AgriBlue WaterFlue")
     print("=" * 60)
     
     services = [
-        ("🌐 API Gateway", "http://localhost:8000/api/v1/health"),
+        ("API Gateway", "http://localhost:8000/api/v1/health"),
         ("🤖 Predictive AI", "http://localhost:8002/api/v1/model/status"),
         ("💬 Gen AI Assistant", "http://localhost:8003/health"),
         ("🖥️ Frontend Streamlit", "http://localhost:8501/")
